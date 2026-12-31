@@ -18,3 +18,4 @@ export const formatCountdown = (ms: number) => {
   const s = Math.max(0, Math.ceil(ms / 1000))
   return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`
 }
+export const partOfDay = () => { const t = formatTime(Date.now()), hour = (Number(t.split(':')[0]) % 12) + (t.endsWith('pm') ? 12 : 0); return hour < 12 ? 'morning' : hour < 17 ? 'afternoon' : 'evening' }

@@ -14,7 +14,9 @@ export const RULES = {
   draftLifeMs: 24 * 60 * MIN,
 } as const
 
-export const normaliseId = (value: string) => value.trim().toUpperCase()
+/** User IDs that were renamed. The old ones still work. */
+const RENAMED: Record<string, string> = { RSHARMA: 'RAKESH.S', VSHAH: 'VIKRAM.S', 'PRIYA.S': 'PRIYA.N' }
+export const normaliseId = (value: string) => { const id = value.trim().toUpperCase(); return RENAMED[id] ?? id }
 
 export function checkPassword(password: string, corporateId: string, userId: string) {
   const upper = password.toUpperCase()

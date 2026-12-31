@@ -110,7 +110,7 @@ export function seedItems(): Item[] {
       approvals: [{ who: 'arjun', step: 0, at: t('11:20'), by: 'token' }, { who: 'sunita', step: 1, at: t('14:05'), by: 'dsc' }],
       events: [ev('approved', 'Approved by Sunita Rao', t('14:05'), 'sunita'), ev('approved', 'Approved by Arjun Mehta', t('11:20'), 'arjun')] }, t('9:20'), t('9:22')),
     item({ id: ref(21), name: 'Vasant Fabrics', payeeId: 'vasant', amount: 1250000, account: 'capex', method: 'RTGS', invoice: 'VF-2212', valueDate: '2027-01-02', step: 1, askedAt: t('10:20'), approvals: [{ who: 'arjun', step: 0, at: t('10:20'), by: 'token' }], events: [ev('approved', 'Approved by Arjun Mehta', t('10:20'), 'arjun')] }, t('9:31'), t('9:33')),
-    { ...item({ id: 'ADM-2026-1231-02', kind: 'admin', name: 'Add user · Meena Pillai', amount: 0, valueDate: null, maker: 'kiran', step: 1, purpose: 'Maker, Group A' }, t('9:15'), t('9:15')), events: [ev('submitted', 'Requested by Kiran Desai, Admin', t('9:15'), 'kiran')] },
+    { ...item({ id: 'ADM-2026-1231-02', kind: 'admin', name: 'Add user · Meena Pillai', amount: 0, valueDate: null, maker: 'kiran', step: 0, purpose: 'Maker, Group A' }, t('9:15'), t('9:15')), events: [ev('submitted', 'Requested by Kiran Desai, Admin', t('9:15'), 'kiran')] },
 
     done({ id: ref(402, d30), name: 'Surat Packaging Co.', payeeId: 'surat-pack', amount: 50000, method: 'IMPS', invoice: 'SPC/1226/30' }, d30),
     done({ id: ref(389, '2026-12-29'), name: 'Gujarat Dyes', payeeId: 'guj-dyes', amount: 118000, invoice: 'GD-5521', status: 'rejected', decision: { by: 'arjun', at: t('15:05', '2026-12-29'), reason: 'Duplicate payment', note: 'Invoice GD-5521 was already paid on 19 Dec. Please check before sending again.' } }, '2026-12-29'),
@@ -150,6 +150,8 @@ export function seedNotices(): Notice[] {
     n('rakesh', 'Gupta Machinery is due today', 'Arjun and Sunita Rao have approved ₹40,00,000.00. It needs your DSC.', t('14:05'), '/approvals/PAY-2026-12-31-00019', 'clock'),
     n('rakesh', 'Payment waiting for you', '₹12,50,000.00 to Vasant Fabrics, after Arjun.', t('10:20'), '/approvals/PAY-2026-12-31-00021', 'check'),
     n('rakesh', 'Admin change waiting for you', 'Kiran Desai added Meena Pillai as a maker. Approve or reject by 7 Jan.', t('9:15'), '/approvals/ADM-2026-1231-02', 'shield', true),
+    n('priya', 'HO Current will be short tomorrow', '₹1,24,10,400 short for the December salaries. Cover it before 9:00 am.', t('11:40'), '/cash/shortfall/ho', 'risk'),
+    n('priya', 'LC 0042 expires on 12 Jan', 'Import LC for Toyo Looms, ₹48,00,000.00.', t('9:00'), '/trade', 'clock', true),
     n('vikram', 'Gupta Machinery needs one more director', '₹40,00,000.00, due today. Arjun and Sunita Rao have approved.', t('14:05'), '/approvals/PAY-2026-12-31-00019', 'clock'),
   ].map((x, id) => ({ ...x, id }))
 }

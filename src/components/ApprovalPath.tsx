@@ -17,10 +17,10 @@ function build(item: Item, me: PersonId | null, draft: boolean) {
   const over = ['withdrawn', 'expired', 'cancelled'].includes(item.status)
   const checkerApproval = item.approvals.find((a) => a.step === 0)
   const d = item.decision
-  const checkerId: PersonId = checkerApproval?.who ?? (item.maker === 'arjun' ? 'neha' : d && item.step === 0 ? d.by : 'arjun')
+  const checkerId: PersonId = rule.steps[0].who.length === 1 ? rule.steps[0].who[0] : checkerApproval?.who ?? (item.maker === 'arjun' ? 'neha' : d && item.step === 0 ? d.by : 'arjun')
   const maker: Node = draft ? { who: PEOPLE[item.maker].name, role: PEOPLE[item.maker].role, tag: 'Start', state: 'now', status: 'Submitting', when: 'Now' }
     : item.status === 'sentback' ? { who: PEOPLE[item.maker].name, role: item.maker === me ? 'You' : 'Maker', tag: 'Start', state: 'now', status: 'Your turn', when: 'Edit and resubmit' }
-      : { who: PEOPLE[item.maker].name, role: item.maker === me ? (me === 'meena' ? 'Maker' : 'You, as maker') : PEOPLE[item.maker].role, tag: 'Start', state: 'done', status: item.status === 'withdrawn' ? 'Withdrew' : item.reset ? 'Edited' : 'Submitted', when: when(item.status === 'withdrawn' ? item.settledAt! : item.submittedAt) }
+      : { who: PEOPLE[item.maker].name, role: item.maker === me ? (me === 'meena' ? 'Maker' : me === 'priya' || me === 'kiran' ? 'You' : 'You, as maker') : PEOPLE[item.maker].role, tag: 'Start', state: 'done', status: item.status === 'withdrawn' ? 'Withdrew' : item.reset ? 'Edited' : 'Submitted', when: when(item.status === 'withdrawn' ? item.settledAt! : item.submittedAt) }
   if (item.status === 'sentback' && item.maker !== me) maker.status = 'Editing'
 
   const person = (who: PersonId, step: number, tag?: string): Node => {
@@ -38,13 +38,13 @@ function build(item: Item, me: PersonId | null, draft: boolean) {
     if (group && step === 1) return { ...base, state: 'next', status: 'Next', when: item.askedAt ? `Asked ${when(item.askedAt)}` : undefined }
     return { ...base, state: 'now', status: 'Reviewing', when: `Asked ${when(item.askedAt ?? item.submittedAt)}` }
   }
-  const bankRole = item.kind === 'salary' ? 'Pays salaries' : item.kind === 'payee' ? 'Saves it' : 'Sends it'
+  const bankRole = item.kind === 'salary' ? 'Pays salaries' : item.kind === 'payee' ? 'Saves it' : item.kind === 'admin' ? 'Makes the change' : item.kind === 'sweep' ? 'Moves the money' : 'Sends it'
   const bank: Node = { who: 'Lumen Bank', role: bankRole, tag: 'End', ...((): Pick<Node, 'state' | 'status' | 'when'> => {
-    if (item.status === 'paid') return { state: 'done', status: item.kind === 'payee' ? 'Added' : 'Paid', when: when(item.settledAt ?? item.approvals.at(-1)!.at) }
+    if (item.status === 'paid') return { state: 'done', status: item.kind === 'payee' ? 'Added' : item.kind === 'admin' ? 'Changed' : item.kind === 'sweep' ? 'Moved' : 'Paid', when: when(item.settledAt ?? item.approvals.at(-1)!.at) }
     if (item.status === 'sending') return { state: 'now', status: 'Sending', when: 'Now' }
     if (item.status === 'returned') return { state: 'bad', status: 'Returned', when: when(item.settledAt!) }
     if (item.status === 'failed') return { state: 'bad', status: 'Failed', when: when(item.settledAt!) }
-    if (item.status === 'rejected') return { state: 'off', status: 'Not sent' }
+    if (item.status === 'rejected') return { state: 'off', status: item.kind === 'sweep' || item.kind === 'admin' ? 'Nothing changed' : 'Not sent' }
     if (over) return { state: 'off', status: 'Not needed' }
     if (item.valueDate && item.valueDate > TODAY && (draft || item.status !== 'sentback')) return { state: 'next', status: 'Next', when: `On ${shortDay(item.valueDate)}` }
     return { state: 'next', status: 'Next', when: group ? 'When 2 approve' : 'After approval' }

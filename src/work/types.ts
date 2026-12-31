@@ -1,5 +1,6 @@
 import type { Method, PersonId } from './matrix'
 import type { Row } from './salary'
+import type { CashId, How } from '../treasury/cash'
 
 export type AccountId = 'main' | 'salary' | 'capex' | 'vapi'
 export type Account = { id: AccountId; name: string; last4: string; balance: number; frozenSince?: string }
@@ -9,8 +10,8 @@ export type WorkEvent = { kind: EventKind; title: string; at: number; who?: Pers
 export type Status = 'waiting' | 'sentback' | 'rejected' | 'withdrawn' | 'expired' | 'scheduled' | 'sending' | 'paid' | 'returned' | 'failed' | 'cancelled'
 export type Hint = { lead: string; reasons: string[]; basis: string; dismissed?: { by: PersonId; reason: string; at: number }; reported?: { ref: string; at: number } }
 export type Duplicate = { ref: string; day: string; note?: string }
-export type Kind = 'payment' | 'salary' | 'tax' | 'payee' | 'admin'
-/** Anything that goes for approval: a payment, a salary file, a challan, a new payee or an admin change. */
+export type Kind = 'payment' | 'salary' | 'tax' | 'payee' | 'admin' | 'sweep'
+/** Anything that goes for approval: a payment, a salary file, a challan, a new payee, an admin change or a sweep between own accounts. */
 export type Item = {
   id: string; kind: Kind; name: string; amount: number; maker: PersonId; status: Status
   /** 0 = checker, 1 = directors. */
@@ -22,6 +23,7 @@ export type Item = {
   decision?: { by: PersonId; at: number; reason: string; note: string }
   reset?: { from: number; to: number; at: number }; notSent?: string; refuseOnce?: boolean
   blocked?: boolean; awayUntil?: string; utr?: string; settledAt?: number; returnReason?: string
+  sweep?: { from: CashId; to: CashId; how: How }
   file?: { rows: number; toFix: number; methods: string; compared?: string; replaces?: string }
   tax?: { type: string; ref: string; period: string; split?: string; gstin?: string; validTill?: string; cin?: string }
 }

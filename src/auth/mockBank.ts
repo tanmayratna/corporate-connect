@@ -22,10 +22,10 @@ export const demoMode = { acceptAny: false }
 const base = { transactionPassword: 'Txn#Surat26', corporateId: 'SHARMATEX', company: 'Sharma Textiles Pvt Ltd', oldPasswords: [], approver: false, trustedBrowser: true }
 const seed = (): User[] => [
   { ...base, userId: 'MEENA.P', name: 'Meena Patel', role: 'Maker', mobile: '9825014821', email: 'meena@sharmatextiles.in', maskedEmail: 'me••••@sharmatextiles.in', password: 'Mills#Surat26', oldPasswords: ['Cotton#2026', 'Weave#2025'], status: 'active', draft: 'Gujarat Silk Mills' },
-  { ...base, userId: 'RSHARMA', name: 'Rakesh Sharma', role: 'Director', mobile: '9825017730', email: 'rakesh@sharmatextiles.in', maskedEmail: 'ra••••@sharmatextiles.in', password: 'Loom#Mumbai26', status: 'active', approver: true, trustedBrowser: false },
+  { ...base, userId: 'RAKESH.S', name: 'Rakesh Sharma', role: 'Director', mobile: '9825017730', email: 'rakesh@sharmatextiles.in', maskedEmail: 'ra••••@sharmatextiles.in', password: 'Loom#Mumbai26', status: 'active', approver: true, trustedBrowser: false },
   { ...base, userId: 'ARJUN.M', name: 'Arjun Mehta', role: 'Checker', mobile: '9825015563', email: 'arjun@sharmatextiles.in', maskedEmail: 'ar••••@sharmatextiles.in', password: 'Yarn#Surat26', status: 'active', approver: true },
-  { ...base, userId: 'VSHAH', name: 'Vikram Shah', role: 'Director', mobile: '9825018807', email: 'vikram@sharmatextiles.in', maskedEmail: 'vi••••@sharmatextiles.in', password: 'Silk#Surat26', status: 'active', approver: true },
-  { ...base, userId: 'PRIYA.S', name: 'Priya Nair', role: 'Treasury', mobile: '9825016642', email: 'priya@sharmatextiles.in', maskedEmail: 'pr••••@sharmatextiles.in', password: 'Temp#48213', status: 'first-sign-in' },
+  { ...base, userId: 'VIKRAM.S', name: 'Vikram Shah', role: 'Director', mobile: '9825018807', email: 'vikram@sharmatextiles.in', maskedEmail: 'vi••••@sharmatextiles.in', password: 'Silk#Surat26', status: 'active', approver: true },
+  { ...base, userId: 'PRIYA.N', name: 'Priya Nair', role: 'Treasury', mobile: '9825016642', email: 'priya@sharmatextiles.in', maskedEmail: 'pr••••@sharmatextiles.in', password: 'Temp#48213', status: 'first-sign-in' },
   { ...base, userId: 'ASHA.K', name: 'Asha Kulkarni', role: 'Maker', mobile: '9825013390', email: 'asha@sharmatextiles.in', maskedEmail: 'as••••@sharmatextiles.in', password: 'Temp#77120', status: 'temp-expired' },
   { ...base, userId: 'NIKHIL.R', name: 'Nikhil Rao', role: 'Maker', mobile: '9825011150', email: 'nikhil@sharmatextiles.in', maskedEmail: 'ni••••@sharmatextiles.in', password: 'Dye#Vapi2026', status: 'disabled' },
 ]

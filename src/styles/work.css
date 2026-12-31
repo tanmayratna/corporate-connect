@@ -151,6 +151,7 @@
 .grid td { padding: 7px 12px; height: 44px; border-bottom: 1px solid var(--color-border-subtle); overflow-wrap: anywhere; }
 .grid .is-right { text-align: right; }
 .grid td.is-right, .feed b, .stats strong { font-variant-numeric: tabular-nums; }
+.grid td::before, .note-pop { font-variant-numeric: normal; }
 .grid .is-selected td { background: var(--color-bg-brand-subtle); }
 .grid tbody tr:hover td { background: var(--color-bg-surface-secondary); }
 .grid tbody tr.is-selected:hover td, .grid tbody .grid__open:hover td { background: var(--color-bg-brand-subtle); }
@@ -301,6 +302,32 @@
 .feed--plain { font-size: 13px; }
 .feed--plain li { gap: var(--space-3); padding: var(--space-2) 0; }
 .feed--plain li > svg { box-sizing: content-box; padding: 8px; border-radius: 50%; background: var(--color-bg-surface-secondary); }
+
+/* Treasury */
+.hero footer button { padding: 0; border: 0; background: none; color: var(--color-text-link); font-weight: 500; cursor: pointer; }
+.hero footer button:hover { text-decoration: underline; }
+.hero footer button:focus-visible { outline: 2px solid var(--color-border-focus); outline-offset: 2px; border-radius: var(--radius-sm); }
+.meta-icon { margin-right: 4px; vertical-align: -2px; }
+.grid-2--top { align-items: start; }
+.total--big strong { font-size: 32px; line-height: 40px; }
+.option__foot { font-weight: 500; }
+.option .option__foot { color: var(--color-text-secondary); }
+.th-help { display: inline-flex; align-items: center; gap: 2px; }
+.icon-btn--tiny { width: 24px; height: 24px; color: var(--color-icon-secondary); }
+.grid-wrap--tips { overflow-x: visible; }
+.grid-wrap--tips td.is-right { white-space: nowrap; }
+.grid-wrap--tips .note-pop { background: var(--neutral-900); border-color: transparent; color: #fff; font-size: 12px; line-height: 16px; padding: var(--space-2) 10px; }
+.grid__total td { font-weight: 600; }
+#cash-accounts { scroll-margin-top: 76px; outline: 0; }
+.feed--open li + li { border-top: 0; }
+.tree { border: 1px solid var(--color-border-subtle); border-radius: var(--radius-lg); font-size: 13px; }
+.tree__row { display: flex; align-items: center; gap: var(--space-2); min-height: 48px; padding: var(--space-1) var(--space-4) var(--space-1) var(--space-2); }
+.tree__row .two { flex: 1; }
+.tree__row b { font-weight: 500; font-variant-numeric: tabular-nums; }
+.tree__icon { display: grid; place-items: center; flex-shrink: 0; width: 24px; height: 24px; border-radius: var(--radius-md); background: var(--color-bg-surface-secondary); }
+.tree li { position: relative; padding-left: 50px; }
+.tree li::before { content: ''; position: absolute; left: 47px; top: 12px; bottom: 12px; width: 2px; background: var(--color-border-subtle); }
+.is-turned { rotate: -90deg; }
 
 /* Approvals */
 .pickbar { position: sticky; z-index: 5; top: 61px; display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); padding: var(--space-3) 0; background: var(--color-bg-surface); }

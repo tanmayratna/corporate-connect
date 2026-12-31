@@ -9,6 +9,8 @@ import { DIRECTORS, first, NEW_PAYEE_LIMIT, PEOPLE, ruleFor } from './matrix'
 import type { PersonId } from './matrix'
 import { BANK_REPLIES, checkRows, fingerprint, MAX_BYTES, parseCsv, parseXlsx, readTable, rowAmount } from './salary'
 import type { Checked, Row } from './salary'
+import { available, cashAccount, cashText, howOf, moveCash, moveName, seedCash } from '../treasury/cash'
+import type { Cash, CashId } from '../treasury/cash'
 import { seedAccounts, seedFiles, seedItems, seedNotices, seedPayees } from './seed'
 import type { Account, AccountId, Change, FileResult, Item, NewPayee, Notice, PayDraft, Payee, SalaryFile, Saved, TaxDraft, TaxType, Upload, WorkEvent } from './types'
 
@@ -19,7 +21,7 @@ export type WorkState = {
   toast: { id: number; text: string; undo?: () => void } | null
   pay: PayDraft; tax: TaxDraft; newPayee: NewPayee; upload: Upload | null
   dailyLimit: number; sentToday: number; lei: string | null; submitLock: number; submitWrong: number; aiOff: boolean
-  view: View; open?: string; seq: number
+  view: View; open?: string; seq: number; cash: Cash
 }
 export const emptyPay = (): PayDraft => ({ step: 1, amount: '', account: 'main', date: TODAY, purpose: 'Supplier payment', invoice: '', remarks: '', note: '' })
 export const emptyTax = (): TaxDraft => ({ step: 1, type: 'GST', ref: '', account: 'main' })
@@ -27,7 +29,7 @@ export const emptyPayee = (): NewPayee => ({ step: 1, name: '', about: '', accou
 const fresh = (): WorkState => ({
   items: seedItems(), payees: seedPayees(), files: seedFiles(), accounts: seedAccounts(), saved: [], notices: seedNotices(), toast: null,
   pay: emptyPay(), tax: emptyTax(), newPayee: emptyPayee(), upload: null,
-  dailyLimit: 10_000_000, sentToday: 0, lei: null, submitLock: 0, submitWrong: 0, aiOff: false, view: 'ok', seq: 418,
+  dailyLimit: 10_000_000, sentToday: 0, lei: null, submitLock: 0, submitWrong: 0, aiOff: false, view: 'ok', seq: 418, cash: seedCash(),
 })
 let state = fresh()
 const listeners = new Set<() => void>()
@@ -39,14 +41,14 @@ export function resetWork() { timers.forEach(clearTimeout); timers.clear(); setW
 const later = (ms: number, run: () => void) => { const t = setTimeout(() => { timers.delete(t); run() }, ms); timers.add(t) }
 
 /* ---- People ---- */
-export type Access = 'maker' | 'approver' | 'viewer'
+export type Access = 'maker' | 'approver' | 'viewer' | 'treasury'
 export const personOf = (user: User): PersonId => (Object.keys(PEOPLE) as PersonId[]).find((p) => PEOPLE[p].userId === user.userId) ?? 'meena'
-export const accessOf = (user: User): Access => (user.role === 'Maker' ? 'maker' : user.approver ? 'approver' : 'viewer')
+export const accessOf = (user: User): Access => (user.role === 'Maker' ? 'maker' : user.approver ? 'approver' : user.role === 'Treasury' ? 'treasury' : 'viewer')
 export function useMe() {
   const user = useStore().session?.user
   return { user, me: user ? personOf(user) : 'meena' as PersonId, access: user ? accessOf(user) : 'maker' as Access }
 }
-const actor = () => { const u = authState().session?.user; return u ? personOf(u) : 'meena' }
+export const actor = () => { const u = authState().session?.user; return u ? personOf(u) : 'meena' }
 
 /* ---- Small helpers ---- */
 export const toast = (text: string, undo?: () => void) => {
@@ -60,16 +62,19 @@ export const findItem = (id?: string) => state.items.find((i) => i.id === id)
 export const findPayee = (id?: string) => state.payees.find((p) => p.id === id)
 export const account = (id: AccountId) => state.accounts.find((a) => a.id === id)!
 export const accountText = (id: AccountId) => { const a = account(id); return `${a.name}  ···· ${a.last4}` }
+/** Where an item's money comes from: a payment account, or one of the accounts in Priya's cash position. */
+export const debit = (i: Item) => { if (!i.sweep) { const a = account(i.account); return { text: accountText(i.account).replace('  ', ' '), balance: a.balance } } const a = cashAccount(state.cash, i.sweep.from); return { text: cashText(a), balance: available(a) } }
 export const payeeBank = (p: Payee) => `${p.bank} ···· ${p.last4}`
 export const setPayDraft = (patch: Partial<PayDraft>) => setWork({ pay: { ...state.pay, ...patch } })
 export const patchItem = (id: string, patch: Partial<Item>, event?: Omit<WorkEvent, 'at'>) =>
   setWork({ items: state.items.map((i) => (i.id === id ? { ...i, ...patch, events: event ? [{ at: Date.now(), ...event }, ...i.events] : (patch.events ?? i.events) } : i)) })
 const patchPayee = (id: string, patch: Partial<Payee>, event?: Omit<WorkEvent, 'at'>) =>
   setWork({ payees: state.payees.map((p) => (p.id === id ? { ...p, ...patch, events: event ? [{ at: Date.now(), ...event }, ...p.events] : p.events } : p)) })
-const nextRef = (prefix: string) => { const n = state.seq; setWork({ seq: n + 1 }); return `${prefix}-${TODAY}-${String(n).padStart(5, '0')}` }
+export const nextRef = (prefix: string) => { const n = state.seq; setWork({ seq: n + 1 }); return `${prefix}-${TODAY}-${String(n).padStart(5, '0')}` }
 
 /* ---- Who can act ---- */
-export const itemRule = (i: Item) => (i.kind === 'admin' ? { no: 0, steps: [{ who: ['kiran'] as PersonId[], need: 1 }, { who: ['rakesh'] as PersonId[], need: 1 }], dsc: false, text: 'Admin changes need a second admin: Rakesh Sharma.' } : ruleFor(i.amount))
+export const itemRule = (i: Item) => (i.kind === 'admin' ? { no: 0, steps: [{ who: ['rakesh'] as PersonId[], need: 1 }], dsc: false, text: 'Admin changes need a second admin: Rakesh Sharma.' }
+  : i.kind === 'sweep' ? { no: 0, steps: [{ who: ['rakesh'] as PersonId[], need: 1 }], dsc: false, text: 'Money between your own accounts: Rakesh Sharma approves, whatever the amount.' } : ruleFor(i.amount))
 export const waitsFor = (i: Item, me: PersonId) => i.status === 'waiting' && i.maker !== me && !!itemRule(i).steps[i.step]?.who.includes(me) && !i.approvals.some((a) => a.who === me)
 export const needsDsc = (i: Item) => i.step === 1 && itemRule(i).dsc
 export const queueFor = (me: PersonId) => state.items.filter((i) => waitsFor(i, me)).sort((a, b) => (a.valueDate ?? '9').localeCompare(b.valueDate ?? '9'))
@@ -82,7 +87,7 @@ export function statusOf(i: Item): { tone: 'success' | 'danger' | 'warning' | 'n
       const rule = itemRule(i)
       const me = actor()
       if (waitsFor(i, me)) return { tone: 'warning', text: 'Waiting for you' }
-      if (i.step === 0) return { tone: 'warning', text: 'Waiting for Arjun' }
+      if (i.step === 0 && rule.steps[0].who.includes('arjun')) return { tone: 'warning', text: 'Waiting for Arjun' }
       return { tone: 'info', text: rule.no === 4 ? `With directors · ${i.approvals.filter((a) => a.step === 1).length} of 2` : 'With Mr. Sharma' }
     }
     case 'sentback': return { tone: 'warning', text: i.maker === actor() ? 'Sent back to you' : `Sent back to ${first(i.maker)}` }
@@ -92,7 +97,7 @@ export function statusOf(i: Item): { tone: 'success' | 'danger' | 'warning' | 'n
     case 'expired': return { tone: 'neutral', text: i.kind === 'tax' ? 'CPIN expired' : 'Expired' }
     case 'scheduled': return { tone: 'neutral', text: 'Scheduled' }
     case 'sending': return { tone: 'info', text: 'Sending' }
-    case 'paid': return { tone: 'success', text: i.kind === 'payee' || i.kind === 'admin' ? 'Approved' : 'Paid' }
+    case 'paid': return { tone: 'success', text: i.kind === 'payee' || i.kind === 'admin' ? 'Approved' : i.kind === 'sweep' ? 'Moved' : 'Paid' }
     case 'returned': return { tone: 'warning', text: 'Returned by bank' }
     case 'failed': return { tone: 'danger', text: 'Failed' }
   }
@@ -175,6 +180,7 @@ export function withdraw(id: string) {
     copyPayment(i); setPayDraft({ step: 2 }); savePayDraft(); setWork({ pay: keep })
   }
   if (i.kind === 'salary') patchFile(id, { stage: 'draft', sent: undefined })
+  if (i.sweep) { notify('rakesh', `${first(me)} withdrew a ${i.sweep.how}`, `${inr(i.amount)}. No money moved, and there’s nothing for you to approve.`, `/approvals/${id}`, 'back'); return }
   if (i.kind !== 'salary') setWork({ sentToday: Math.max(0, state.sentToday - i.amount) })
   notify('arjun', `${first(me)} withdrew a payment`, `${i.name}, ${inr(i.amount)}. There’s nothing for you to approve.`, `/approvals/${id}`, 'back')
 }
@@ -196,6 +202,10 @@ export function approve(ids: string[], by: 'token' | 'dsc'): ApproveOutcome {
     const stepDone = approvals.filter((a) => a.step === i.step).length >= rule.steps[i.step].need
     const last = stepDone && i.step === rule.steps.length - 1
     const moves = i.kind === 'payment' || i.kind === 'salary' || i.kind === 'tax'
+    if (last && i.sweep && debit(i).balance < i.amount) {
+      patchItem(id, { notSent: `${debit(i).text} didn’t have enough balance at ${formatTime(now)}.` }, { kind: 'note', title: 'Not moved: not enough balance', who: me })
+      out.notSent.push(findItem(id)!); continue
+    }
     if (last && moves && (i.refuseOnce || account(i.account).balance < i.amount)) {
       patchItem(id, { refuseOnce: undefined, notSent: `${accountText(i.account).replace(/ {2}/g, ' ')} didn’t have enough balance at ${formatTime(now)}.` }, { kind: 'note', title: 'Not sent: not enough balance', who: me })
       out.notSent.push(findItem(id)!); continue
@@ -209,7 +219,12 @@ export function approve(ids: string[], by: 'token' | 'dsc'): ApproveOutcome {
     if (moves) setWork({ accounts: state.accounts.map((a) => (a.id === i.account ? { ...a, balance: a.balance - i.amount } : a)) })
     patchItem(id, { approvals, notSent: undefined, reset: undefined, hint: i.hint && { ...i.hint, reported: undefined }, status: moves ? (i.valueDate && i.valueDate > TODAY ? 'scheduled' : 'sending') : 'paid' }, event)
     out.sent.push(findItem(id)!)
-    if (i.kind === 'payee') {
+    if (i.sweep) {
+      setWork({ cash: { ...moveCash(state.cash, i.sweep.from, i.sweep.to, i.amount), at: now } })
+      const to = cashAccount(state.cash, i.sweep.to).name
+      patchItem(id, { settledAt: now }, { kind: 'paid', title: `Moved into ${to} by Lumen Bank` })
+      notify(i.maker, `${first(me)} approved your ${i.sweep.how}`, `${inr(i.amount)} is in ${to} now.`, linkFor(i), 'check')
+    } else if (i.kind === 'payee') {
       const until = now + 24 * 3_600_000
       patchPayee(i.payeeId!, { status: 'cooling', coolingUntil: until, was: undefined }, { kind: 'approved', title: `Approved by ${PEOPLE[me].name}, Checker`, who: me, note: `Cooling period: up to ${inr(NEW_PAYEE_LIMIT)} a payment until ${formatShortDate(until)}, ${formatTime(until)}` })
       notify(i.maker, `${findPayee(i.payeeId)!.name} is approved`, `You can pay them up to ${inr(NEW_PAYEE_LIMIT)} at a time for 24 hours.`, `/beneficiaries/${i.payeeId}`, 'check')
@@ -221,7 +236,7 @@ export function approve(ids: string[], by: 'token' | 'dsc'): ApproveOutcome {
   return out
 }
 /** The maker's page for an item. */
-export const linkFor = (i: Item) => (i.kind === 'salary' ? `/files/${i.id}` : i.kind === 'tax' ? `/tax/${i.id}` : i.kind === 'payee' ? `/beneficiaries/${i.payeeId}` : `/payments/${i.id}`)
+export const linkFor = (i: Item) => (i.kind === 'salary' ? `/files/${i.id}` : i.kind === 'tax' ? `/tax/${i.id}` : i.kind === 'payee' ? `/beneficiaries/${i.payeeId}` : i.kind === 'sweep' ? `/sweeps/${i.id}` : `/payments/${i.id}`)
 
 export function settle(id: string) {
   const i = findItem(id)
@@ -267,6 +282,17 @@ export function reportToBank(id: string) {
   patchItem(id, { hint: { ...i.hint!, reported: { ref, at: Date.now() } } }, { kind: 'reported', title: `Reported to Lumen Bank by ${PEOPLE[me].name}`, who: me, note: `Report ${ref}. The payment is on hold.` })
   notify(i.maker, `${i.name} is on hold`, `Arjun reported it to Lumen Bank’s fraud team. Report ${ref}.`, linkFor(i), 'risk')
 }
+
+/* ---- Sweeps between the company's own accounts ---- */
+export function submitSweep(from: CashId, to: CashId, amount: number, why: string): string {
+  const me = actor(), now = Date.now(), id = nextRef('SWP'), a = cashAccount(state.cash, from), b = cashAccount(state.cash, to)
+  const item: Item = { id, kind: 'sweep', name: moveName(a, to), to: b.name, amount, maker: me, status: 'waiting', step: 0, approvals: [], createdAt: now, submittedAt: now, valueDate: TODAY, method: 'RTGS', account: 'main', purpose: why, sweep: { from, to, how: howOf(from, to) },
+    events: [{ kind: 'submitted', title: `Submitted by ${PEOPLE[me].name}, ${PEOPLE[me].role}`, at: now, who: me, note: 'With transaction password and OTP' }] }
+  setWork({ items: [item, ...state.items] })
+  notify('rakesh', 'Waiting for your approval', `${item.name}, ${inr(amount)} into ${b.name}, from ${first(me)}.`, `/approvals/${id}`, 'check')
+  return id
+}
+export const sweepWaiting = (match: (s: NonNullable<Item['sweep']>) => boolean) => state.items.find((i) => i.sweep && i.status === 'waiting' && match(i.sweep))
 
 /* ---- Beneficiaries ---- */
 const askPayee = (payee: Payee, title: string) => {

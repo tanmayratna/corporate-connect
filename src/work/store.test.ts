@@ -26,13 +26,13 @@ describe('approvals', () => {
   it('needs a DSC, and two different directors, above twenty-five lakh', () => {
     W.approve(['BLK-2026-1230-07'], 'token')
     const file = () => W.findItem('BLK-2026-1230-07')!
-    as('RSHARMA'); W.approve([file().id], 'token'); expect(file().approvals).toHaveLength(1)
+    as('RAKESH.S'); W.approve([file().id], 'token'); expect(file().approvals).toHaveLength(1)
     W.approve([file().id], 'dsc'); W.approve([file().id], 'dsc'); expect(file()).toMatchObject({ status: 'waiting', approvals: { length: 2 } })
-    as('VSHAH'); W.approve([file().id], 'dsc'); expect(file().status).toBe('scheduled')
+    as('VIKRAM.S'); W.approve([file().id], 'dsc'); expect(file().status).toBe('scheduled')
   })
   it('never lets the maker or a viewer approve', () => {
     W.patchItem(id(42), { maker: 'arjun' }); W.approve([id(42)], 'token')
-    as('MEENA.P'); W.approve([id(51)], 'token'); as('PRIYA.S'); W.approve([id(51)], 'token')
+    as('MEENA.P'); W.approve([id(51)], 'token'); as('PRIYA.N'); W.approve([id(51)], 'token')
     expect([W.findItem(id(42))!.status, W.findItem(id(51))!.status]).toEqual(['waiting', 'waiting'])
   })
   it('does not send without enough balance or to a paused payee', () => {

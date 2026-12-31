@@ -3,6 +3,8 @@ import * as W from '../work/store'
 import { toCsv, sampleRows } from '../work/salary'
 import { CLOCK_SHIFT } from '../auth/format'
 import { TODAY } from '../work/dates'
+import { seedCash } from '../treasury/cash'
+import type { Scene } from '../treasury/cash'
 import type { PayDraft } from '../work/types'
 
 /** Every maker and approver screen in the Figma file, by its number there. */
@@ -18,6 +20,11 @@ export const MAKER_SCREENS: [string, string][] = [
   ['M-J1', 'Pay a challan'], ['M-J2', 'Challan fetched'], ['M-J3', 'CPIN expired'], ['M-J4', 'Challan review'], ['M-J5', 'Challan submit'], ['M-J6', 'Challan receipt'], ['M-J7', 'Tax payment history'],
   ['M-K1', 'Beneficiaries'], ['M-K2', 'Add beneficiary'], ['M-K3', 'IFSC search'], ['M-K4', 'Name check, match'], ['M-K5', 'Name does not match'],
   ['M-R4', 'Payment rejected'], ['M-R5', 'Sent back to edit'], ['M-R6', 'Withdraw'],
+]
+export const TREASURY_SCREENS: [string, string][] = [
+  ['T-S1', 'Treasury home, shortfall'], ['T-R3', 'Treasury home, healthy'],
+  ['T-C1', 'Cash position, healthy'], ['T-C2', 'One shortfall'], ['T-C3', 'Many shortfalls'], ['T-C4', 'Out of date'], ['T-C5', 'Frozen account'], ['T-C6', 'Loading'], ['T-C7', 'What a balance word means'],
+  ['T-S2', 'Three ways to cover it'], ['T-S3', 'Plan a sweep'], ['T-S4', 'Review the sweep'], ['T-S5', 'Password and OTP'], ['T-S6', 'Waiting for Mr. Sharma'], ['T-S7', 'Mr. Sharma’s view'], ['T-S8', 'Approved, money moved'], ['T-S9', 'Sweeps and pooling'],
 ]
 export const APPROVER_SCREENS: [string, string][] = [
   ['A-Q1', 'Home, Arjun'], ['A-Q2', 'Queue of 15'], ['A-Q3', 'Row preview'], ['A-Q4', 'Flagged only'], ['A-Q5', 'No results'], ['A-Q6', '6 selected'], ['A-Q7', 'Loading'], ['A-Q8', 'All caught up'], ['A-Q9', 'Can’t load'], ['A-Q10', 'Queue, Mr. Sharma'], ['A-Q11', 'View only, Priya'],
@@ -107,8 +114,27 @@ export function openWorkScreen(id: string): string {
     }
   }
 
+  if (area === 'T') {
+    as('PRIYA.N')
+    const scene = ({ R3: 'healthy', C1: 'healthy', C7: 'healthy', C3: 'many', C4: 'stale', C5: 'frozen' } as Record<string, Scene>)[code] ?? 'short'
+    W.setWork({ cash: seedCash(scene, scene === 'stale' ? at(10, 42) : Date.now()) })
+    const sent = () => W.submitSweep('surat', 'ho', 15_240_000, 'Cover tomorrow’s payments')
+    switch (code) {
+      case 'C1': case 'C2': case 'C3': case 'C4': case 'C5': return '/cash'
+      case 'C6': W.setWork({ view: 'loading' }); return '/cash'
+      case 'C7': later('help-Available'); return '/cash'
+      case 'S2': return '/cash/shortfall/ho'
+      case 'S3': return '/sweeps/new?from=surat&to=ho'
+      case 'S4': later('sweep-review'); return '/sweeps/new?from=surat&to=ho'
+      case 'S5': later('submit'); return '/sweeps/new?from=surat&to=ho'
+      case 'S6': return `/sweeps/${sent()}`
+      case 'S7': case 'S8': case 'S9': { const id = sent(); as('RAKESH.S'); if (code === 'S7') return `/approvals/${id}`; W.approve([id], 'token'); as('PRIYA.N'); return code === 'S8' ? `/sweeps/${id}` : '/sweeps' }
+      default: return '/home'
+    }
+  }
+
   const director = ['Q10', 'F9', 'J1', 'J2', 'J3', 'J4', 'S5', 'S6', 'S8', 'S8b', 'S8c', 'B3'].includes(code)
-  as(code === 'Q11' ? 'PRIYA.S' : code === 'D3' ? 'VSHAH' : director ? 'RSHARMA' : 'ARJUN.M')
+  as(code === 'Q11' ? 'PRIYA.N' : code === 'D3' ? 'VIKRAM.S' : director ? 'RAKESH.S' : 'ARJUN.M')
   const see = (item: string, open?: string) => { if (open) later(open); return `/approvals/${item}` }
   switch (code) {
     case 'Q2': case 'Q10': case 'Q11': return '/approvals'
@@ -128,7 +154,7 @@ export function openWorkScreen(id: string): string {
     case 'F5': W.reportToBank(SILK); return see(SILK)
     case 'F6': return see(PATEL)
     case 'F8': W.setWork({ aiOff: true }); return see(SILK)
-    case 'F9': as('ARJUN.M'); W.dismissHint(KAVERI, 'I confirmed with the payee by phone'); W.approve([KAVERI], 'token'); as('RSHARMA'); return see(KAVERI)
+    case 'F9': as('ARJUN.M'); W.dismissHint(KAVERI, 'I confirmed with the payee by phone'); W.approve([KAVERI], 'token'); as('RAKESH.S'); return see(KAVERI)
     case 'J2': return see(GUPTA)
     case 'J3': case 'J4': W.approve([GUPTA], 'dsc'); if (code === 'J4') W.settle(GUPTA); return see(GUPTA)
     case 'S1': return see(GANESH, 'sign')

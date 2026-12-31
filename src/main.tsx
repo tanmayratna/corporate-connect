@@ -25,6 +25,8 @@ import { PayChallan, TaxDetail, TaxHistory } from './maker/Tax'
 import { FileDetail, FileList, FileSubmitted, FixRows, NewFile, PayLater, Resend, ReviewFile } from './maker/Files'
 import { Decided, Queue } from './approver/Queue'
 import { ApprovalDetail } from './approver/Detail'
+import { CashPosition, ShortfallPage } from './treasury/CashPosition'
+import { NewSweep, Sweeps } from './treasury/Sweeps'
 import { DemoPanel } from './demo/DemoPanel'
 
 const demo = import.meta.env.DEV || import.meta.env.VITE_DEMO === 'true'
@@ -82,6 +84,14 @@ function App() {
           <Route path="/approvals/approved" element={<Decided key="a" mode="approved" />} />
           <Route path="/approvals/rejected" element={<Decided key="r" mode="rejected" />} />
           <Route path="/approvals/:id" element={<ApprovalDetail />} />
+          <Route path="/cash" element={<CashPosition />} />
+          <Route path="/cash/shortfall/:id" element={<ShortfallPage />} />
+          <Route path="/sweeps" element={<Sweeps />} />
+          <Route path="/sweeps/new" element={<NewSweep />} />
+          <Route path="/sweeps/:id" element={<ApprovalDetail />} />
+          <Route path="/collections" element={<Later title="Collections">Collections aren’t built yet.</Later>} />
+          <Route path="/trade" element={<Later title="Trade finance">Letters of credit and guarantees aren’t built yet.</Later>} />
+          <Route path="/credit" element={<Later title="Cash credit">Cash credit isn’t built yet. You can see what you can draw in Cash position.</Later>} />
           <Route path="/accounts" element={<Later title="Accounts">Balances and statements aren’t built yet.</Later>} />
           <Route path="/reports" element={<Later title="Reports">Reports aren’t built yet.</Later>} />
           <Route path="/settings" element={<Later title="Settings">Settings aren’t built yet.</Later>} />

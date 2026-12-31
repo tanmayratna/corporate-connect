@@ -1,11 +1,12 @@
 import { Link, useNavigate } from 'react-router'
 import type { ReactNode } from 'react'
 import { CheckCircleIcon, PaperPlaneTiltIcon, PlusIcon, ReceiptIcon, StorefrontIcon, UploadSimpleIcon } from '@phosphor-icons/react'
-import { Badge, Button, InlineAlert } from '../components/ui'
-import type { Tone } from '../components/ui'
+import { Button, InlineAlert } from '../components/ui'
+import { BarCard, Hero, List, Tile } from './widgets'
+import { TreasuryHome } from '../treasury/Home'
 import { Empty, LinkButton, Loading } from '../components/parts'
 import { LoadError } from '../maker/Payments'
-import { formatTime } from '../auth/format'
+import { formatTime, partOfDay } from '../auth/format'
 import { daysFrom, dueText, shortDay, TODAY } from '../work/dates'
 import { count, inr, inrShort, plural } from '../work/money'
 import { first } from '../work/matrix'
@@ -13,35 +14,16 @@ import type { PersonId } from '../work/matrix'
 import { emptyTax, flagged, linkFor, problemRows, queueFor, setWork, startPayment, statusOf, useMe, useWork } from '../work/store'
 import type { Item } from '../work/types'
 
-const MONTHS: [string, number][] = [['Jul', 180], ['Aug', 240], ['Sep', 208], ['Oct', 320], ['Nov', 272], ['Dec', 360]]
 const TOP: [string, string, number][] = [['Patel Yarns', 'Yarn supplier', 4850000], ['Gupta Machinery', 'Capital equipment', 4000000], ['Gujarat Silk Mills', 'Silk', 2310000], ['Vasant Fabrics', 'Grey cloth', 1250000], ['Kaveri Cotton Traders', 'Raw cotton', 980000]]
 
-function BarCard({ title, unit, stats }: { title: string; unit: string; stats: [string, string][] }) {
-  return (
-    <section className="card chart">
-      <div className="row-between"><h2>{title}</h2><p className="body-sm">Last 6 months</p></div>
-      <p className="body-sm">{unit}, by count</p>
-      <div className="bars" role="img" aria-label={`${unit} by month: ${MONTHS.map(([m, n]) => `${m} ${n}`).join(', ')}`}>
-        <div className="bars__grid" aria-hidden="true">{[400, 300, 200, 100, 0].map((n) => <span key={n}>{n}</span>)}</div>
-        <div className="bars__plot" aria-hidden="true">{MONTHS.map(([m, n]) => <div key={m} className="bars__col"><div className="bars__hit"><i style={{ height: `${n / 4}%` }}><b>{m} · {n}</b></i></div><span>{m}</span></div>)}</div>
-      </div>
-      <dl className="chart__stats">{stats.map(([k, v]) => <div key={k}><dt>{k}</dt><dd>{v}</dd></div>)}</dl>
-    </section>
-  )
-}
-const Hero = ({ title, value, note, foot, to }: { title: string; value: string; note: string; foot: string; to: string }) => <section className="hero"><div><h2>{title}</h2><p><strong>{value}</strong> {note}</p></div><footer><span>{foot}</span><Link to={to} aria-label={`View ${title.toLowerCase()}`}>View</Link></footer></section>
-const Tile = ({ title, value, note }: { title: string; value: string; note: string }) => <section className="card tile"><h2>{title}</h2><strong>{value}</strong><p>{note}</p></section>
-type Line = { id: string; name: string; note: string; tone: Tone; tag: string; amount: string; to: string }
-const List = ({ title, all, to, lines }: { title: string; all: string; to: string; lines: Line[] }) => (
-  <section className="card"><div className="row-between"><h2>{title}</h2><Link className="btn btn--link btn--sm" to={to}>{all}</Link></div>
-    <ul className="feed">{lines.map((l) => <li key={l.id}><Link to={l.to}><span className="two"><span>{l.name}</span><small>{l.note}</small></span><Badge tone={l.tone} dot>{l.tag}</Badge><b>{l.amount}</b></Link></li>)}</ul></section>
-)
-export const kindText = (i: Item) => (i.kind === 'salary' ? `Bulk salary · ${i.file!.rows} rows` : i.kind === 'tax' ? 'Tax' : i.kind === 'payee' ? 'Payee' : i.kind === 'admin' ? 'Admin change' : i.method)
+export const kindText = (i: Item) => (i.kind === 'salary' ? `Bulk salary · ${i.file!.rows} rows` : i.kind === 'tax' ? 'Tax' : i.kind === 'payee' ? 'Payee' : i.kind === 'admin' ? 'Admin change' : i.sweep ? 'Own accounts' : i.method)
 
 export function Home() {
+  const { access } = useMe()
+  return access === 'treasury' ? <TreasuryHome /> : <PaymentsHome />
+}
+function PaymentsHome() {
   const { user, me, access } = useMe(), work = useWork(), { items, files, accounts, view } = work, go = useNavigate()
-  const hour = Number(formatTime(Date.now()).split(':')[0]) % 12 + (formatTime(Date.now()).endsWith('pm') ? 12 : 0)
-  const part = hour < 12 ? 'morning' : hour < 17 ? 'afternoon' : 'evening'
   const available = accounts.reduce((n, a) => n + a.balance, 0), upd = `Across ${accounts.length} current accounts · updated ${formatTime(Date.now())}`
   const queue = queueFor(access === 'viewer' ? 'arjun' as PersonId : me), queueSum = queue.reduce((n, i) => n + i.amount, 0)
   const maker = access === 'maker'
@@ -83,7 +65,7 @@ export function Home() {
   }
   return (
     <>
-      <div className="page__head"><div><p className="page__meta">Thursday, 31 December</p><h1 className="heading-3">Good {part}, {user && first(me)}</h1></div>
+      <div className="page__head"><div><p className="page__meta">Thursday, 31 December</p><h1 className="heading-3">Good {partOfDay()}, {user && first(me)}</h1></div>
         <div className="page__actions">{maker ? <Button size="md" onClick={() => { startPayment(); go('/payments/new') }}><PlusIcon size={16} />New payment</Button> : access === 'approver' && <LinkButton to="/approvals" hierarchy="primary"><CheckCircleIcon size={16} />Review approvals</LinkButton>}</div></div>
       {maker && <div className="row-actions quick"><Button size="sm" hierarchy="secondary" onClick={() => { setWork({ upload: null }); go('/files/new') }}><UploadSimpleIcon size={16} />Upload salary file</Button><Button size="sm" hierarchy="secondary" onClick={() => { startPayment(); go('/payments/new') }}><StorefrontIcon size={16} />Pay a supplier</Button><Button size="sm" hierarchy="secondary" onClick={() => { setWork({ tax: emptyTax() }); go('/tax/pay') }}><ReceiptIcon size={16} />Pay GST</Button></div>}
       <nav className="linktabs" aria-label="Home sections"><Link to="/home" aria-current="page">Overview</Link>{tabs.map(([t, to]) => <Link key={to} to={to}>{t}</Link>)}</nav>

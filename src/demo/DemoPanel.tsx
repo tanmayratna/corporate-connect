@@ -1,14 +1,14 @@
 import { useState } from 'react'
 import { useLocation, useNavigate } from 'react-router'
 import { SCREENS, openScreen } from './screens'
-import { APPROVER_SCREENS, MAKER_SCREENS, sampleFile } from './workScreens'
+import { APPROVER_SCREENS, MAKER_SCREENS, TREASURY_SCREENS, sampleFile } from './workScreens'
 import { DEMO_CODES, demoMode } from '../auth/mockBank'
 import { bank, remember, resetDemo, startSession, useStore } from '../auth/store'
 import { EXPIRED_CPIN, resetWork, runBank, startUpload, useWork } from '../work/store'
 import './demo.css'
 
-const PEOPLE = [['MEENA.P', 'Meena, maker'], ['ARJUN.M', 'Arjun, checker'], ['RSHARMA', 'Mr. Sharma, director'], ['VSHAH', 'Vikram, director'], ['PRIYA.S', 'Priya, view only']]
-const GROUPS = [['Meena: payments, salary files, challans, beneficiaries', MAKER_SCREENS], ['Approvals: Arjun and Mr. Sharma', APPROVER_SCREENS], ['Sign-in', SCREENS]] as const
+const PEOPLE = [['MEENA.P', 'Meena, maker'], ['ARJUN.M', 'Arjun, checker'], ['RAKESH.S', 'Mr. Sharma, director'], ['VIKRAM.S', 'Vikram, director'], ['PRIYA.N', 'Priya, treasury']]
+const GROUPS = [['Meena: payments, salary files, challans, beneficiaries', MAKER_SCREENS], ['Approvals: Arjun and Mr. Sharma', APPROVER_SCREENS], ['Priya: cash position and sweeps', TREASURY_SCREENS], ['Sign-in', SCREENS]] as const
 
 /** Review tool, not part of the product. Hidden unless VITE_DEMO=true or running `npm run dev`. */
 export function DemoPanel() {
@@ -31,15 +31,15 @@ export function DemoPanel() {
             <button type="button" disabled={!due} onClick={() => { runBank(); done() }}>Run the bank’s next batch{due ? ` (${due})` : ''}</button>
           </div>
           <p>An account number ending in 9 fails the name check. GST CPIN <code>{EXPIRED_CPIN}</code> has expired; any other 14 digits work.</p>
-          {GROUPS.map(([name, list]) => <details key={name}><summary>{name}</summary><div className="demo__grid">{list.map(([id, title]) => <button key={id} type="button" onClick={() => done(openScreen(id))}><b>{id.replace(/^[MA]-/, '')}</b> {title}</button>)}</div></details>)}
+          {GROUPS.map(([name, list]) => <details key={name}><summary>{name}</summary><div className="demo__grid">{list.map(([id, title]) => <button key={id} type="button" onClick={() => done(openScreen(id))}><b>{id.replace(/^[MAT]-/, '')}</b> {title}</button>)}</div></details>)}
           <details><summary>User IDs{strict ? ' and passwords' : ''}</summary>
             {strict && <p>Corporate ID <code>SHARMATEX</code></p>}
             <ul>
               <li><code>MEENA.P</code> {strict && <code>Mills#Surat26</code>} maker</li>
               <li><code>ARJUN.M</code> {strict && <code>Yarn#Surat26</code>} checker</li>
-              <li><code>RSHARMA</code> {strict && <code>Loom#Mumbai26</code>} director, new device check</li>
-              <li><code>VSHAH</code> {strict && <code>Silk#Surat26</code>} director</li>
-              <li><code>PRIYA.S</code> {strict && <code>Temp#48213</code>} view only, first sign-in</li>
+              <li><code>RAKESH.S</code> {strict && <code>Loom#Mumbai26</code>} director, new device check</li>
+              <li><code>VIKRAM.S</code> {strict && <code>Silk#Surat26</code>} director</li>
+              <li><code>PRIYA.N</code> {strict && <code>Temp#48213</code>} treasury, first sign-in</li>
               <li><code>ASHA.K</code> {strict && <code>Temp#77120</code>} maker, temporary password expired</li>
               <li><code>NIKHIL.R</code> maker, access turned off</li>
             </ul></details>

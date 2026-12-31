@@ -31,15 +31,16 @@ npm run build:preview  # clickable demo for a static host, in dist-preview/
 | 02 Approver: queue, bulk approval, history | Q, B | `src/approver/Queue.tsx` |
 | 02 Approver: details, AI hint, reject, send back | D, F, J, R, E | `src/approver/Detail.tsx` |
 | 02 Approver: soft token and DSC | S | `src/approver/SignFlow.tsx` |
+| 03 Treasury: home, cash position, shortfall, one-off sweep | S, C | `src/treasury/` |
 
-Not built yet: Accounts, Reports, Settings and the admin pages.
+Not built yet: Accounts, Collections, Trade finance, Cash credit, Reports, Settings and the admin pages.
 
 ## Try a whole journey
 
 Open **Demo**, choose **Continue as Meena**, and send a payment (any transaction password and any 6-digit code).
 Then **Continue as Arjun**, approve it (any 6-digit code), and use **Run the bank's next batch** to see it paid. Everything stays in memory until you reload.
 
-To sign in by hand, only the User ID matters: `MEENA.P` maker, `ARJUN.M` checker, `RSHARMA` and `VSHAH` directors, `PRIYA.S` view only (first sign-in).
+To sign in by hand, only the User ID matters: `MEENA.P` maker, `ARJUN.M` checker, `RAKESH.S` and `VIKRAM.S` directors, `PRIYA.N` treasury (first sign-in). The older `RSHARMA`, `VSHAH` and `PRIYA.S` still work.
 Turn on **Check passwords and codes** in the Demo panel to try the wrong-password, wrong-code and lockout screens. The production build always checks them.
 
 The sample bank always starts at 2:41 pm on 31 December 2026, so due dates match the designs.
@@ -53,6 +54,7 @@ Every push to `main` runs the tests and publishes the demo build to GitHub Pages
 - `src/styles/tokens.css`: Figma variables. A bank's colour is one attribute, `data-brand`.
 - `src/auth/rules.ts`: every limit and timer (5 passwords, 3-minute codes, 8-minute idle warning).
 - `src/auth/mockBank.ts`: stands in for the bank's API. Replace this file to connect a real one. A real server must enforce all of these rules itself.
+- `src/treasury/cash.ts`: balances, shortfalls and ways to cover them.
 - `src/work/matrix.ts`: who approves what, by amount.
 - `src/work/salary.ts`: reads and checks CSV and XLSX salary files.
 - `src/work/store.ts`: stands in for the payments API. A real server must do every check here again.

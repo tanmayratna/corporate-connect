@@ -24,7 +24,7 @@ export function openScreen(id: string): string {
 }
 function prepare(id: string): string {
   remember(null); resetDemo(); resetWork(); setBank(id === 'W2' ? 'saffron' : id === 'W3' ? 'empty' : 'lumen')
-  if (/^[MA]-/.test(id)) return openWorkScreen(id)
+  if (/^[MAT]-/.test(id)) return openWorkScreen(id)
   const as = (userId: string, patch: Partial<Flow> = {}) => resetFlow({ corporateId: 'SHARMATEX', userId, ...patch })
   const now = Date.now()
   switch (id) {
@@ -38,12 +38,12 @@ function prepare(id: string): string {
     case 'B3': as('MEENA.P', { stage: 'code' }); bank.demoChallenge(flowKey(), 3 * MIN, 1); return '/sign-in/code'
     case 'B4': as('MEENA.P', { stage: 'code' }); bank.demoChallenge(flowKey(), 5 * S, 3); return '/sign-in/code'
     case 'B5': as('MEENA.P', { notice: 'too-many-codes' }); return '/sign-in'
-    case 'B6': as('RSHARMA', { stage: 'new-device', demo: { code: '48' } }); bank.sendCode(flowKey('device/')); return '/sign-in/new-device'
-    case 'C1': as('PRIYA.S', { stage: 'first-sign-in', step: 1, demo: { password: 'Cotton2026' } }); return '/first-sign-in/password'
-    case 'C2': as('PRIYA.S', { stage: 'first-sign-in', step: 1, demo: { password: 'Cotton#20267', confirm: 'Cotton#2026' } }); return '/first-sign-in/password'
-    case 'C3': as('PRIYA.S', { stage: 'first-sign-in', step: 2 }); return '/first-sign-in/terms'
-    case 'C4': as('PRIYA.S', { stage: 'first-sign-in', step: 3 }); bank.sendCode(flowKey('token/')); return '/first-sign-in/soft-token'
-    case 'C5': as('PRIYA.S', { stage: 'first-sign-in', step: 4, passwordAt: now - 2 * MIN, termsAt: now - MIN }); return '/first-sign-in/done'
+    case 'B6': as('RAKESH.S', { stage: 'new-device', demo: { code: '48' } }); bank.sendCode(flowKey('device/')); return '/sign-in/new-device'
+    case 'C1': as('PRIYA.N', { stage: 'first-sign-in', step: 1, demo: { password: 'Cotton2026' } }); return '/first-sign-in/password'
+    case 'C2': as('PRIYA.N', { stage: 'first-sign-in', step: 1, demo: { password: 'Cotton#20267', confirm: 'Cotton#2026' } }); return '/first-sign-in/password'
+    case 'C3': as('PRIYA.N', { stage: 'first-sign-in', step: 2 }); return '/first-sign-in/terms'
+    case 'C4': as('PRIYA.N', { stage: 'first-sign-in', step: 3 }); bank.sendCode(flowKey('token/')); return '/first-sign-in/soft-token'
+    case 'C5': as('PRIYA.N', { stage: 'first-sign-in', step: 4, passwordAt: now - 2 * MIN, termsAt: now - MIN }); return '/first-sign-in/done'
     case 'C6': as('ASHA.K', { stage: 'temp-expired' }); return '/password-expired'
     case 'D1': as('MEENA.P'); return '/reset'
     case 'D2': as('MEENA.P', { stage: 'reset', step: 1, demo: { code: '603915' } }); bank.demoChallenge(flowKey('reset/'), 48 * S, 0); return '/reset/mobile'

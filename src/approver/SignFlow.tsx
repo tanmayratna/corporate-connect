@@ -8,13 +8,13 @@ import { formatTime } from '../auth/format'
 import { shortDay, TODAY } from '../work/dates'
 import { inr, plural } from '../work/money'
 import { METHODS, PEOPLE } from '../work/matrix'
-import { accountText, approve, itemRule, needsDsc, useMe, useWork } from '../work/store'
+import { approve, debit, itemRule, needsDsc, useMe, useWork } from '../work/store'
 import type { ApproveOutcome } from '../work/store'
 import type { Item } from '../work/types'
 
 const CODE_LIFE = 30_000
 const total = (list: Item[]) => list.reduce((n, i) => n + i.amount, 0)
-const kinds = (list: Item[]) => ([['payment', 'payment'], ['salary', 'salary file'], ['tax', 'tax payment'], ['payee', 'payee'], ['admin', 'admin change']] as const).map(([k, name]) => [list.filter((i) => i.kind === k).length, name] as const).filter(([n]) => n).map(([n, name]) => plural(n, name)).join(' · ')
+const kinds = (list: Item[]) => ([['payment', 'payment'], ['salary', 'salary file'], ['tax', 'tax payment'], ['payee', 'payee'], ['sweep', 'sweep'], ['admin', 'admin change']] as const).map(([k, name]) => [list.filter((i) => i.kind === k).length, name] as const).filter(([n]) => n).map(([n, name]) => plural(n, name)).join(' · ')
 const finishes = (i: Item) => { const r = itemRule(i); return i.step === r.steps.length - 1 && i.approvals.filter((a) => a.step === i.step).length + 1 >= r.steps[i.step].need }
 
 /** Items above the DSC limit are signed first with the certificate, the rest with one soft-token code. */
@@ -39,14 +39,14 @@ function TokenModal({ items, lead, onClose, onOk }: { items: Item[]; lead?: stri
       setBusy(false); setWrong(wrong + 1); setError(wrong + 1 >= 3 ? 'ended' : 'wrong')
     }, 600)
   }
-  const accounts = [...new Set(items.filter((i) => i.amount).map((i) => i.account))].map((a) => accountText(a).replace('  ', ' ')).join(' · ')
+  const accounts = [...new Set(items.filter((i) => i.amount).map((i) => debit(i).text))].join(' · ')
   if (error === 'ended') return <Modal title="Approval stopped" sub="Nothing in this step was approved" onClose={onClose} footer={<Button size="md" onClick={onClose}>Close</Button>}><InlineAlert tone="danger" title="Three wrong codes">Check that you’re using the Lumen soft token app on your own phone, then approve again. If it wasn’t you, call the bank.</InlineAlert></Modal>
   const rows: [string, ReactNode][] = lead ? [['This batch', items.map((i) => i.name).join(' · ')], ['Total', inr(total(items))]]
-    : one ? (one.amount ? [['Reaches the bank', !finishes(one) ? 'After the next approval' : one.valueDate! > TODAY ? `On ${shortDay(one.valueDate!)}, the value date` : 'Right away'], ['After you', finishes(one) ? 'No more approvals needed' : itemRule(one).no === 4 ? 'Any 2 of 3 directors approve' : 'Rakesh Sharma approves']] : [['After you', 'No more approvals needed']])
+    : one ? (one.amount ? [[one.sweep ? 'Money moves' : 'Reaches the bank', !finishes(one) ? 'After the next approval' : one.valueDate! > TODAY ? `On ${shortDay(one.valueDate!)}, the value date` : 'Right away'], ['After you', finishes(one) ? 'No more approvals needed' : itemRule(one).no === 4 ? 'Any 2 of 3 directors approve' : 'Rakesh Sharma approves']] : [['After you', 'No more approvals needed']])
       : [['Items', kinds(items)], ...(accounts ? [['From', accounts] as [string, string]] : [])]
   return (
     <Modal busy={busy} onClose={onClose} title={lead ? 'Batch 2 of 2: sign with your soft token' : one ? (one.amount ? `Approve ${inr(one.amount)}?` : `Approve ${one.name}?`) : `Approve ${n} items?`}
-      sub={lead ?? (one ? (one.kind === 'salary' ? `${one.file!.rows} salaries from ${accountText(one.account).replace('  ', ' ')}.` : one.amount ? `To ${one.to ?? one.name} from ${accountText(one.account).replace('  ', ' ')} by ${one.method}.` : one.kind === 'payee' ? 'Meena can pay them once you approve.' : one.purpose) : `${inr(total(items))} in total. ${banked.length} go to the bank${onward.length ? `; ${plural(onward.length, 'item')} ${onward.length === 1 ? 'goes' : 'go'} on to the directors` : ''}.`)}
+      sub={lead ?? (one ? (one.kind === 'salary' ? `${one.file!.rows} salaries from ${debit(one).text}.` : one.sweep ? `Into ${one.to} from ${debit(one).text}.` : one.amount ? `To ${one.to ?? one.name} from ${debit(one).text} by ${one.method}.` : one.kind === 'payee' ? 'Meena can pay them once you approve.' : one.purpose) : `${inr(total(items))} in total. ${banked.length} go to the bank${onward.length ? `; ${plural(onward.length, 'item')} ${onward.length === 1 ? 'goes' : 'go'} on to the directors` : ''}.`)}
       footer={<><Button size="md" hierarchy="secondary" disabled={busy} onClick={onClose}>Cancel</Button><Button size="md" type="submit" form="token-form" disabled={code.length < 6 || busy || !!error}>{busy ? <><span className="spinner" />Approving</> : one ? (one.kind === 'salary' ? 'Approve file' : one.kind === 'payment' || one.kind === 'tax' ? 'Approve payment' : 'Approve') : `Approve ${n}`}</Button></>}>
       <Rows compact items={rows} />
       <form id="token-form" className="stack" onSubmit={(e) => { e.preventDefault(); submit() }}>
@@ -93,6 +93,7 @@ export function outcomeText(o: ApproveOutcome): string {
   if (all.length > 1) return `${all.length} approved.${o.next.length ? ` ${plural(o.next.length, 'item')} went on to the next approver.` : ''}`
   if (!i) return ''
   if (i.kind === 'payee') return 'Approved. Meena can pay them up to ₹50,000.00 at a time for 24 hours.'
+  if (i.sweep) return `Approved. ${inr(i.amount)} is in ${i.to} now, and Priya has been told.`
   if (i.kind === 'admin') return 'Approved. The change is live, and Kiran has been told.'
   if (o.next.length) return i.step === 1 && i.approvals.some((a) => a.step === 1) ? 'Signed. One more director needs to approve.' : itemRule(i).no === 4 ? 'Approved. Rakesh Sharma, Sunita Rao and Vikram Shah have been asked; any 2 can approve.' : 'Approved. Rakesh Sharma has been asked next.'
   return i.valueDate! > TODAY ? `Approved. It goes out on ${shortDay(i.valueDate!)}.` : `Approved. Sent to the bank for ${i.method}. The UTR will appear when it’s processed.`

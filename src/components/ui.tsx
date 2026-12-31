@@ -152,8 +152,8 @@ export function Badge({ tone, dot, children }: { tone: Tone; dot?: boolean; chil
 }
 
 /** A trigger with a small note under it: help number, language, and links with no page behind them yet. */
-export function NoteButton({ note, up, align = 'end', label, className = 'btn btn--link', children }: { note: ReactNode; up?: boolean; align?: 'start' | 'end'; label?: string; className?: string; children: ReactNode }) {
-  const [open, setOpen] = useState(false)
+export function NoteButton({ note, up, align = 'end', label, className = 'btn btn--link', start = false, children }: { note: ReactNode; start?: boolean; up?: boolean; align?: 'start' | 'end'; label?: string; className?: string; children: ReactNode }) {
+  const [open, setOpen] = useState(start)
   const wrap = useRef<HTMLSpanElement>(null)
   useEffect(() => {
     if (!open) return

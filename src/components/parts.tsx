@@ -59,14 +59,14 @@ export function Select({ label, hint, error, options, value, onPick, hideLabel, 
   )
 }
 
-export function OptionCards<T extends string>({ label, options, value, onPick, name }: { label: string; name: string; options: { id: T; title: string; note: string; off?: boolean }[]; value?: T; onPick: (v: T) => void }) {
+export function OptionCards<T extends string>({ label, options, value, onPick, name, hideLabel }: { label: string; hideLabel?: boolean; name: string; options: { id: T; title: string; note: string; off?: boolean; foot?: string }[]; value?: T; onPick: (v: T) => void }) {
   return (
     <fieldset className="options">
-      <legend className="field__label">{label}</legend>
+      <legend className={hideLabel ? 'sr-only' : 'field__label'}>{label}</legend>
       {options.map((o) => (
         <label key={o.id} className="option">
           <input type="radio" name={name} value={o.id} checked={o.id === value} disabled={o.off} onChange={() => onPick(o.id)} />
-          <span><strong>{o.title}</strong><small>{o.note}</small></span>
+          <span><strong>{o.title}</strong><small>{o.note}</small>{o.foot && <small className="option__foot">{o.foot}</small>}</span>
           <CheckCircleIcon size={20} weight="fill" />
         </label>
       ))}

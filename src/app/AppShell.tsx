@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react'
 import type { ReactNode } from 'react'
 import { Link, Navigate, Outlet, useLocation, useNavigate } from 'react-router'
-import { BankIcon, CaretDownIcon, ChartBarIcon, CheckCircleIcon, ClockCounterClockwiseIcon, ClockIcon, GearIcon, HouseIcon, ListIcon, PaperPlaneTiltIcon, QuestionIcon, ReceiptIcon, SidebarSimpleIcon, SignOutIcon, XIcon } from '@phosphor-icons/react'
+import { ArrowsLeftRightIcon, BankIcon, CaretDownIcon, ChartBarIcon, ChartLineUpIcon, CoinsIcon, GlobeIcon, HandCoinsIcon, CheckCircleIcon, ClockCounterClockwiseIcon, ClockIcon, GearIcon, HouseIcon, ListIcon, PaperPlaneTiltIcon, QuestionIcon, ReceiptIcon, SidebarSimpleIcon, SignOutIcon, XIcon } from '@phosphor-icons/react'
 import type { Icon } from '@phosphor-icons/react'
 import { BankLogo } from '../brand/BankLogo'
 import { NoteButton } from '../components/ui'
@@ -24,10 +24,12 @@ const APPROVALS: NavItem = { name: 'Approvals', to: '/approvals', icon: CheckCir
 const NAV: Record<Access, NavItem[]> = {
   maker: [HOME, payments([{ name: 'Single payment', to: '/payments/new' }, { name: 'Bulk salary files', to: '/files' }, { name: 'Beneficiaries', to: '/beneficiaries' }, { name: 'Payment history', to: '/payments' }]), { name: 'Tax and challans', to: '/tax', icon: ReceiptIcon }, ...REST],
   approver: [HOME, APPROVALS, payments([{ name: 'Payment history', to: '/payments' }]), ...REST],
+  treasury: [HOME, { name: 'Cash position', to: '/cash', icon: ChartLineUpIcon }, { ...APPROVALS, sub: undefined }, payments([{ name: 'Payment history', to: '/payments' }]), REST[0], { name: 'Sweeps and pooling', to: '/sweeps', icon: ArrowsLeftRightIcon }, { name: 'Collections', to: '/collections', icon: HandCoinsIcon }, { name: 'Trade finance', to: '/trade', icon: GlobeIcon }, { name: 'Cash credit', to: '/credit', icon: CoinsIcon }, REST[1]],
   viewer: [HOME, { ...APPROVALS, sub: undefined }, payments([{ name: 'Payment history', to: '/payments' }]), ...REST],
 }
-const TITLES: [string, string][] = [['/payments/new', 'New payment'], ['/payments', 'Payment history'], ['/files', 'Bulk salary files'], ['/beneficiaries', 'Beneficiaries'], ['/tax', 'Tax and challans'], ['/approvals', 'Approvals'], ['/login-history', 'Login history'], ['/accounts', 'Accounts'], ['/reports', 'Reports'], ['/settings', 'Settings'], ['/notifications', 'Notifications'], ['/home', 'Home']]
-const MAKER_ONLY = /^\/(payments\/new|files|beneficiaries|tax)/
+const TITLES: [string, string][] = [['/cash', 'Cash position'], ['/sweeps', 'Sweeps and pooling'], ['/collections', 'Collections'], ['/trade', 'Trade finance'], ['/credit', 'Cash credit'], ['/payments/new', 'New payment'], ['/payments', 'Payment history'], ['/files', 'Bulk salary files'], ['/beneficiaries', 'Beneficiaries'], ['/tax', 'Tax and challans'], ['/approvals', 'Approvals'], ['/login-history', 'Login history'], ['/accounts', 'Accounts'], ['/reports', 'Reports'], ['/settings', 'Settings'], ['/notifications', 'Notifications'], ['/home', 'Home']]
+/** Pages that belong to some roles only. Everyone else is taken to their own home page. */
+const ONLY: [RegExp, Access[]][] = [[/^\/(payments\/new|files|beneficiaries|tax)/, ['maker']], [/^\/(cash|sweeps|collections|trade|credit)/, ['treasury']], [/^\/approvals/, ['approver', 'viewer', 'treasury']]]
 const under = (path: string, to: string) => path === to || path.startsWith(`${to}/`)
 /** The longest menu path that contains the current page wins, so /payments/new isn't also "Payment history". */
 const activePath = (nav: NavItem[], path: string) => nav.flatMap((n) => [n.to, ...(n.sub ?? []).map((s) => s.to)]).filter((to) => under(path, to)).sort((a, b) => b.length - a.length)[0]
@@ -118,8 +120,7 @@ export function AppShell() {
   if (!session) return <Navigate to={flow.stage === 'ended' ? (flow.step === 2 ? '/signed-in-elsewhere' : '/signed-out') : '/sign-in'} replace />
   const { user } = session
   const access = accessOf(user), nav = NAV[access], active = activePath(nav, pathname)
-  if (access !== 'maker' && MAKER_ONLY.test(pathname)) return <Navigate to="/home" replace />
-  if (access === 'maker' && under(pathname, '/approvals')) return <Navigate to="/home" replace />
+  if (ONLY.some(([page, roles]) => page.test(pathname) && !roles.includes(access))) return <Navigate to="/home" replace />
   const collapsed = choice ? choice === 'collapsed' : isNarrow
   const toggle = () => { const next = collapsed ? 'expanded' : 'collapsed'; setChoice(next); try { localStorage.setItem(keyFor(user.userId), next) } catch { /* storage blocked: it just isn't remembered */ } }
   const leave = () => { signOut(); go('/sign-in') }

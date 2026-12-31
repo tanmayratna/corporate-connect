@@ -5,11 +5,11 @@ export const PEOPLE: Record<PersonId, { name: string; role: string; userId?: str
   meena: { name: 'Meena Patel', role: 'Maker', userId: 'MEENA.P' },
   arjun: { name: 'Arjun Mehta', role: 'Checker', userId: 'ARJUN.M' },
   neha: { name: 'Neha Joshi', role: 'Checker' },
-  rakesh: { name: 'Rakesh Sharma', role: 'Director', userId: 'RSHARMA' },
+  rakesh: { name: 'Rakesh Sharma', role: 'Director', userId: 'RAKESH.S' },
   sunita: { name: 'Sunita Rao', role: 'Director' },
-  vikram: { name: 'Vikram Shah', role: 'Director', userId: 'VSHAH' },
+  vikram: { name: 'Vikram Shah', role: 'Director', userId: 'VIKRAM.S' },
   kiran: { name: 'Kiran Desai', role: 'Admin' },
-  priya: { name: 'Priya Nair', role: 'Treasury', userId: 'PRIYA.S' },
+  priya: { name: 'Priya Nair', role: 'Treasury', userId: 'PRIYA.N' },
 }
 export const first = (p: PersonId) => (p === 'rakesh' ? 'Mr. Sharma' : PEOPLE[p].name.split(' ')[0])
 export const initials = (name: string) => name.split(' ').map((n) => n[0]).join('').slice(0, 2)
