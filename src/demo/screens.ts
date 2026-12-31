@@ -24,7 +24,7 @@ export function openScreen(id: string): string {
 }
 function prepare(id: string): string {
   remember(null); resetDemo(); resetWork(); setBank(id === 'W2' ? 'saffron' : id === 'W3' ? 'empty' : 'lumen')
-  if (/^[MAT]-/.test(id)) return openWorkScreen(id)
+  if (/^[MATK]-/.test(id)) return openWorkScreen(id)
   const as = (userId: string, patch: Partial<Flow> = {}) => resetFlow({ corporateId: 'SHARMATEX', userId, ...patch })
   const now = Date.now()
   switch (id) {

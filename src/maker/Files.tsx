@@ -9,11 +9,11 @@ import { ApprovalPath } from '../components/ApprovalPath'
 import { formatDate, formatShortDate, formatTime } from '../auth/format'
 import { addDays, daysFrom, fullDay, paddedDay, shortDay, TODAY } from '../work/dates'
 import { count, inr, plural } from '../work/money'
-import { first, ruleFor } from '../work/matrix'
+import { afterArjun, first, ruleFor } from '../work/matrix'
 import { bankOf } from '../work/banks'
 import { COLUMNS, csvCell, MAX_BYTES, parseCsv, parseXlsx, readTable, rowAmount, toCsv } from '../work/salary'
 import type { Problem, Row } from '../work/salary'
-import { account, accountText, checked, checkFile, checkUpload, findItem, fixRow, getWork, linkedFile, openRows, patchFile, problemRows, readyRows, replacedBy, rowResult, sentRows, setWork, startUpload, statusOf, submitFile, sumRows, toast, undoFix, useMe, useWork, withdraw } from '../work/store'
+import { myAccounts, myLimits, confirmText, submitLock, actor, account, accountText, checked, checkFile, checkUpload, findItem, fixRow, getWork, linkedFile, openRows, patchFile, problemRows, readyRows, replacedBy, rowResult, sentRows, setWork, startUpload, statusOf, submitFile, sumRows, toast, undoFix, useMe, useWork, withdraw } from '../work/store'
 import type { AccountId, Item, SalaryFile } from '../work/types'
 import { SubmitModal } from './SubmitModal'
 import { LoadError, Missing } from './Payments'
@@ -74,9 +74,14 @@ export function FileList() {
 
 /* ---- Step 1: upload ---- */
 export function NewFile() {
+  const mine = myLimits()
+  if (mine && (!mine.types.includes('Salary files') || !myAccounts().length)) return <><PageHead title="New salary file" /><section className="card"><Empty icon={<FolderOpenIcon size={24} />} title="You can’t upload salary files" action={<LinkButton to="/files">Back to files</LinkButton>}>Your access doesn’t include salary files. Ask Kiran Desai to add them.</Empty></section></>
+  return <UploadForm />
+}
+function UploadForm() {
   const { upload: u, open } = useWork()
   const go = useNavigate()
-  const [acc, setAcc] = useState<AccountId>(u?.account ?? 'main'), [date, setDate] = useState(u?.valueDate ?? '2027-01-01')
+  const [acc, setAcc] = useState<AccountId>(u?.account ?? myAccounts()[0]?.id ?? 'main'), [date, setDate] = useState(u?.valueDate ?? '2027-01-01')
   const from = account(acc)
   // The check runs in the store. If the person is still here when it ends, take them to the result.
   useEffect(() => { if (open?.startsWith('checked:')) { const f = open.slice(8); go(`/files/${f}/fix`) } }, [open, go])
@@ -92,7 +97,7 @@ export function NewFile() {
           <h2>Upload the salary file</h2>
           <div className="cols cols--3">
             <Select label="File type" value="Salary" onPick={() => {}} options={['Salary']} />
-            <Select label="Debit account" value={acc} disabled={busy} onPick={(v) => change({ account: v as AccountId })} options={(['main', 'salary', 'capex', 'vapi'] as AccountId[]).map((a): [string, string] => [a, accountText(a)])} hint={`${inr(from.balance)} available`} error={from.frozenSince ? `Debit freeze since ${from.frozenSince}. Pick another account.` : undefined} />
+            <Select label="Debit account" value={acc} disabled={busy} onPick={(v) => change({ account: v as AccountId })} options={myAccounts().map(({ id: a }): [string, string] => [a, accountText(a)])} hint={`${inr(from.balance)} available`} error={from.frozenSince ? `Debit freeze since ${from.frozenSince}. Pick another account.` : undefined} />
             <Select label="Value date" value={date} disabled={busy} onPick={(v) => change({ valueDate: v })} options={DAYS.map((d): [string, string] => [d, paddedDay(d)])} />
           </div>
           {!picked ? <DropZone title="Drop your salary file here, or browse" note="CSV or XLSX, up to 10,000 rows and 5 MB" error={u?.error?.short} onFile={pick} />
@@ -175,7 +180,7 @@ export function FixRows() {
 }
 
 /** "Arjun, then 2 of 3 directors" and so on, for a total. */
-const pathText = (total: number) => { const r = ruleFor(total); return r.no === 2 ? 'Arjun only' : r.no === 3 ? 'Arjun, then Mr. Sharma' : 'Arjun, then 2 of 3 directors' }
+const pathText = (total: number) => { const r = ruleFor(total); return r.steps.length === 1 ? 'Arjun only' : `Arjun, then ${afterArjun(r).replace('Rakesh Sharma', 'Mr. Sharma')}` }
 
 export function PayLater() {
   const f = useFile(), go = useNavigate()
@@ -212,7 +217,7 @@ export function PayLater() {
 
 /* ---- Step 3: review ---- */
 export function ReviewFile() {
-  const f = useFile(), { items, open, submitLock } = useWork(), go = useNavigate()
+  const f = useFile(), { items, open } = useWork(), go = useNavigate()
   const [ask, setAsk] = useState(open === 'submit'), [remind, setRemind] = useState(true)
   if (!f) return <Missing what="file" to="/files" />
   if (f.stage === 'submitted') return <Navigate to={`/files/${f.id}`} replace />
@@ -220,7 +225,7 @@ export function ReviewFile() {
   const waiting = items.filter((i) => (i.status === 'waiting') && i.account === f.account && i.id !== old?.id).reduce((n, i) => n + i.amount, 0)
   const after = from.balance - waiting - total, short = after < 0, soon = daysFrom(f.valueDate), warnings = ready.filter((r) => checked(f).warnings.has(r.row)).length
   if (!ready.length) return <Navigate to={`/files/${f.id}/fix`} replace />
-  const item: Item = { id: '', kind: 'salary', name: f.name, amount: total, maker: 'meena', status: 'waiting', step: 0, approvals: [], createdAt: 0, submittedAt: 0, valueDate: f.valueDate, method: 'NEFT', account: f.account, events: [] }
+  const item: Item = { id: '', kind: 'salary', name: f.name, amount: total, maker: actor(), status: 'waiting', step: 0, approvals: [], createdAt: 0, submittedAt: 0, valueDate: f.valueDate, method: 'NEFT', account: f.account, events: [] }
   const month = new Intl.DateTimeFormat('en-GB', { month: 'short', year: 'numeric', timeZone: 'UTC' }).format(Date.parse(addDays(f.valueDate, -10))).toUpperCase()
   return (
     <>
@@ -235,9 +240,9 @@ export function ReviewFile() {
             ['Duplicate file', <Badge key="d" tone="success" dot>No match</Badge>], ['Balance', <Badge key="b" tone={short ? 'danger' : 'success'} dot>{short ? 'Short' : 'Enough'}</Badge>], ['Warnings', <Badge key="w" tone="neutral" dot>{warnings} noted</Badge>]]} />
           {old && <InlineAlert tone="info" title={`This replaces ${old.id}`}>You sent an earlier version of {f.name} on {formatShortDate(old.submittedAt)}, and nobody has approved it yet. Submitting this one withdraws it, so salaries aren’t paid twice.</InlineAlert>}
         </section>
-        <div className="stepper__wide"><ApprovalPath item={item} me="meena" draft /><div className="page__foot"><p>You’ll confirm with your transaction password and an OTP.</p><div className="row-actions"><LinkButton size="lg" to={`/files/${f.id}/fix`}>Back to rows</LinkButton><Button onClick={() => setAsk(true)}>Submit for approval</Button></div></div></div>
+        <div className="stepper__wide"><ApprovalPath item={item} me={actor()} draft /><div className="page__foot"><p>{confirmText()}</p><div className="row-actions"><LinkButton size="lg" to={`/files/${f.id}/fix`}>Back to rows</LinkButton><Button onClick={() => setAsk(true)}>Submit for approval</Button></div></div></div>
       </StepLayout>
-      {ask && <SubmitModal title={`Submit ${inr(total)} for approval?`} sub={`${f.name}  ·  ${plural(ready.length, 'row')}`} saved="Your file is saved as a draft." rows={[['Goes to', pathText(total)], ['Pays salaries', `On ${fullDay(f.valueDate)}`]]} onClose={() => { setAsk(false); if (submitLock > Date.now()) go('/files') }} onOk={() => { submitFile(f.id, remind); go(`/files/${f.id}/submitted`) }} />}
+      {ask && <SubmitModal title={`Submit ${inr(total)} for approval?`} sub={`${f.name}  ·  ${plural(ready.length, 'row')}`} saved="Your file is saved as a draft." rows={[['Goes to', pathText(total)], ['Pays salaries', `On ${fullDay(f.valueDate)}`]]} onClose={() => { setAsk(false); if (submitLock() > Date.now()) go('/files') }} onOk={() => { submitFile(f.id, remind); go(`/files/${f.id}/submitted`) }} />}
     </>
   )
 }
@@ -250,7 +255,7 @@ export function FileSubmitted() {
   return (
     <>
       <section className="card"><div className="done done--tall"><StatusIcon tone="success"><CheckCircleIcon size={24} /></StatusIcon><h1 className="heading-3">Sent to Arjun for approval</h1><p>{i.id}  ·  {plural(i.file!.rows, 'row')}  ·  {inr(i.amount)}. {rule.no === 2 ? '' : rule.no === 3 ? 'Mr. Sharma approves after Arjun. ' : 'Two directors approve after Arjun. '}You’ll get a notification when the bank runs the file.</p><div className="row-actions"><LinkButton to="/home">Back to Home</LinkButton><LinkButton hierarchy="primary" to={`/files/${f.id}`}>View file</LinkButton></div></div></section>
-      <ApprovalPath item={i} me="meena" title="Approval path" />
+      <ApprovalPath item={i} me={actor()} title="Approval path" />
       {bad.length > 0 && <section className="card"><div><h2>Still to fix</h2><p>{plural(bad.length, 'row')}, {inr(sumRows(bad))}, stay in Needs fixing. Pay them as a correction file when they’re ready.</p></div><div><LinkButton to={`/files/${f.id}/fix`}>Fix {plural(bad.length, 'row')}</LinkButton></div></section>}
     </>
   )

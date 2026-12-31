@@ -26,6 +26,8 @@ const seed = (): User[] => [
   { ...base, userId: 'ARJUN.M', name: 'Arjun Mehta', role: 'Checker', mobile: '9825015563', email: 'arjun@sharmatextiles.in', maskedEmail: 'ar••••@sharmatextiles.in', password: 'Yarn#Surat26', status: 'active', approver: true },
   { ...base, userId: 'VIKRAM.S', name: 'Vikram Shah', role: 'Director', mobile: '9825018807', email: 'vikram@sharmatextiles.in', maskedEmail: 'vi••••@sharmatextiles.in', password: 'Silk#Surat26', status: 'active', approver: true },
   { ...base, userId: 'PRIYA.N', name: 'Priya Nair', role: 'Treasury', mobile: '9825016642', email: 'priya@sharmatextiles.in', maskedEmail: 'pr••••@sharmatextiles.in', password: 'Temp#48213', status: 'first-sign-in' },
+  { ...base, userId: 'KIRAN.D', name: 'Kiran Desai', role: 'Admin', mobile: '9825043318', email: 'kiran@sharmatextiles.in', maskedEmail: 'ki••••@sharmatextiles.in', password: 'Indigo#Surat26', status: 'active' },
+  { ...base, userId: 'ANIL.K', name: 'Anil Kulkarni', role: 'Auditor', mobile: '9825016304', email: 'anil@kulkarniassociates.in', maskedEmail: 'an••••@kulkarniassociates.in', password: 'Ledger#Pune26', status: 'active' },
   { ...base, userId: 'ASHA.K', name: 'Asha Kulkarni', role: 'Maker', mobile: '9825013390', email: 'asha@sharmatextiles.in', maskedEmail: 'as••••@sharmatextiles.in', password: 'Temp#77120', status: 'temp-expired' },
   { ...base, userId: 'NIKHIL.R', name: 'Nikhil Rao', role: 'Maker', mobile: '9825011150', email: 'nikhil@sharmatextiles.in', maskedEmail: 'ni••••@sharmatextiles.in', password: 'Dye#Vapi2026', status: 'disabled' },
 ]
@@ -52,7 +54,8 @@ export class MockBank {
   private resends = new Map<string, number[]>()
   private logs = new Map<string, LogEntry[]>()
   private now: () => number
-  constructor(now: () => number = Date.now) { this.now = now }
+  private startedAt: number
+  constructor(now: () => number = Date.now) { this.now = now; this.startedAt = now() }
 
   key = (corporateId: string, userId: string) => `${normaliseId(corporateId)}/${normaliseId(userId)}`
   find = (corporateId: string, userId: string) => this.users.find((u) => normaliseId(u.userId) === normaliseId(userId) && (demoMode.acceptAny || u.corporateId === normaliseId(corporateId)))
@@ -126,6 +129,11 @@ export class MockBank {
     this.wrong.delete(key)
     return lockedAt
   }
+
+  /** A login made by the company's admins. It has no history yet. */
+  addUser(user: User) { this.users.push(user); this.logs.set(user.userId, []) }
+  /** Only sign-ins made in this tab count, not the sample history. */
+  lastSignIn = (user: User) => (this.logs.get(user.userId) ?? []).find((e) => e.at >= this.startedAt && (e.result === 'Signed in' || e.result === 'New device, confirmed'))?.at
 
   log(user: User, result: LogEntry['result']) {
     this.logs.set(user.userId, [{ at: this.now(), device: 'Chrome on Windows', place: 'Surat, Gujarat', result }, ...this.history(user)].slice(0, 20))

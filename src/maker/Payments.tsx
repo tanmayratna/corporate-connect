@@ -8,8 +8,8 @@ import { ApprovalPath } from '../components/ApprovalPath'
 import { formatDate, formatShortDate, formatStamp, formatTime } from '../auth/format'
 import { fullDay, paddedDay, shortDay, TODAY, valueDay } from '../work/dates'
 import { inr, parseAmount } from '../work/money'
-import { first, PEOPLE } from '../work/matrix'
-import { accountText, cancelScheduled, copyPayment, editPayment, findItem, findPayee, getWork, linkFor, payeeBank, removeDraft, setWork, startPayment, statusOf, toast, useMe, useWork, withdraw } from '../work/store'
+import { afterArjun, first, PEOPLE } from '../work/matrix'
+import { itemRule, accountText, cancelScheduled, copyPayment, editPayment, findItem, findPayee, getWork, linkFor, payeeBank, removeDraft, setWork, startPayment, statusOf, toast, useMe, useWork, withdraw } from '../work/store'
 import type { Item, Status } from '../work/types'
 
 type Tab = 'all' | 'waiting' | 'scheduled' | 'templates' | 'drafts'
@@ -88,12 +88,12 @@ export function PaymentDetail() {
   const go = useNavigate()
   const [ask, setAsk] = useState(open === 'withdraw')
   const i = findItem(id)
-  if (!i || i.kind === 'payee' || i.kind === 'admin') return <Missing what="payment" to="/payments" />
+  if (!i || i.kind === 'payee') return <Missing what="payment" to="/payments" />
   if (i.kind !== 'payment') return <Navigate to={access === 'maker' ? linkFor(i) : `/approvals/${i.id}`} replace />
   const payee = findPayee(i.payeeId), s = statusOf(i), mine = i.maker === me, tab = params.get('tab') ?? 'details'
   const name = payee?.name ?? i.name, d = i.decision, waiting = i.approvals.at(-1)
   const when = (ts?: number) => (ts ? `${formatDate(ts)}, ${formatTime(ts)}` : '')
-  const next = i.step === 0 ? 'Arjun Mehta' : s.text.startsWith('With directors') ? '2 of 3 directors' : 'Rakesh Sharma'
+  const next = i.step === 0 ? 'Arjun Mehta' : s.text.startsWith('With directors') ? afterArjun(itemRule(i)) : 'Rakesh Sharma'
   const repeat = (keep = false) => { copyPayment(i, keep); go('/payments/new') }
   const newDraft = getWork().saved[0]?.id
   const banner = {

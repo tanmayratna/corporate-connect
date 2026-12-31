@@ -59,9 +59,9 @@ export function Select({ label, hint, error, options, value, onPick, hideLabel, 
   )
 }
 
-export function OptionCards<T extends string>({ label, options, value, onPick, name, hideLabel }: { label: string; hideLabel?: boolean; name: string; options: { id: T; title: string; note: string; off?: boolean; foot?: string }[]; value?: T; onPick: (v: T) => void }) {
+export function OptionCards<T extends string>({ label, options, value, onPick, name, hideLabel, two }: { label: string; hideLabel?: boolean; two?: boolean; name: string; options: { id: T; title: string; note: string; off?: boolean; foot?: string }[]; value?: T; onPick: (v: T) => void }) {
   return (
-    <fieldset className="options">
+    <fieldset className={`options${two ? ' options--two' : ''}`}>
       <legend className={hideLabel ? 'sr-only' : 'field__label'}>{label}</legend>
       {options.map((o) => (
         <label key={o.id} className="option">
@@ -70,6 +70,24 @@ export function OptionCards<T extends string>({ label, options, value, onPick, n
           <CheckCircleIcon size={20} weight="fill" />
         </label>
       ))}
+    </fieldset>
+  )
+}
+
+/** The same cards, but any number can be picked. */
+export function CheckCards<T extends string>({ label, note, options, value, onChange, error }: { label: string; note?: string; error?: string; options: { id: T; title: string; note: string; off?: boolean }[]; value: T[]; onChange: (v: T[]) => void }) {
+  const id = useId()
+  return (
+    <fieldset className="options options--two" aria-describedby={error ? id : undefined}>
+      <legend className="field__label">{label}{note && <small>{note}</small>}</legend>
+      {options.map((o) => (
+        <label key={o.id} className="option">
+          <input type="checkbox" checked={value.includes(o.id)} disabled={o.off} onChange={(e) => onChange(e.target.checked ? [...value, o.id] : value.filter((v) => v !== o.id))} />
+          <span><strong>{o.title}</strong><small>{o.note}</small></span>
+          <CheckCircleIcon size={20} weight="fill" />
+        </label>
+      ))}
+      <p id={id} role="alert" className="form-error">{error}</p>
     </fieldset>
   )
 }

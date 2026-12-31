@@ -5,12 +5,15 @@ import { bank, getState as authState, useStore } from '../auth/store'
 import { formatShortDate, formatTime } from '../auth/format'
 import { at, addDays, daysFrom, fullDay, shortDay, TODAY } from './dates'
 import { inr, inrShort, plural } from './money'
-import { DIRECTORS, first, NEW_PAYEE_LIMIT, PEOPLE, ruleFor } from './matrix'
+import { DIRECTORS, first, resetMatrix, NEW_PAYEE_LIMIT, PEOPLE, ruleFor } from './matrix'
+import type { Rule } from './matrix'
 import type { PersonId } from './matrix'
 import { BANK_REPLIES, checkRows, fingerprint, MAX_BYTES, parseCsv, parseXlsx, readTable, rowAmount } from './salary'
 import type { Checked, Row } from './salary'
 import { available, cashAccount, cashText, howOf, moveCash, moveName, seedCash } from '../treasury/cash'
 import type { Cash, CashId } from '../treasury/cash'
+import { seedAdmin } from '../admin/data'
+import type { Admin } from '../admin/data'
 import { seedAccounts, seedFiles, seedItems, seedNotices, seedPayees } from './seed'
 import type { Account, AccountId, Change, FileResult, Item, NewPayee, Notice, PayDraft, Payee, SalaryFile, Saved, TaxDraft, TaxType, Upload, WorkEvent } from './types'
 
@@ -20,16 +23,16 @@ export type WorkState = {
   items: Item[]; payees: Payee[]; files: SalaryFile[]; accounts: Account[]; saved: Saved[]; notices: Notice[]
   toast: { id: number; text: string; undo?: () => void } | null
   pay: PayDraft; tax: TaxDraft; newPayee: NewPayee; upload: Upload | null
-  dailyLimit: number; sentToday: number; lei: string | null; submitLock: number; submitWrong: number; aiOff: boolean
-  view: View; open?: string; seq: number; cash: Cash
+  dailyLimit: number; sentToday: number; lei: string | null; draftBy?: PersonId; submitLocks: Record<string, number>; submitWrong: Record<string, number>; aiOff: boolean
+  view: View; open?: string; seq: number; cash: Cash; admin: Admin
 }
-export const emptyPay = (): PayDraft => ({ step: 1, amount: '', account: 'main', date: TODAY, purpose: 'Supplier payment', invoice: '', remarks: '', note: '' })
-export const emptyTax = (): TaxDraft => ({ step: 1, type: 'GST', ref: '', account: 'main' })
+export const emptyPay = (account: AccountId = 'main'): PayDraft => ({ step: 1, amount: '', account, date: TODAY, purpose: 'Supplier payment', invoice: '', remarks: '', note: '' })
+export const emptyTax = (account: AccountId = 'main'): TaxDraft => ({ step: 1, type: 'GST', ref: '', account })
 export const emptyPayee = (): NewPayee => ({ step: 1, name: '', about: '', account: '', again: '', ifsc: '', branch: '' })
 const fresh = (): WorkState => ({
   items: seedItems(), payees: seedPayees(), files: seedFiles(), accounts: seedAccounts(), saved: [], notices: seedNotices(), toast: null,
   pay: emptyPay(), tax: emptyTax(), newPayee: emptyPayee(), upload: null,
-  dailyLimit: 10_000_000, sentToday: 0, lei: null, submitLock: 0, submitWrong: 0, aiOff: false, view: 'ok', seq: 418, cash: seedCash(),
+  dailyLimit: 10_000_000, sentToday: 0, lei: null, submitLocks: {}, submitWrong: {}, aiOff: false, view: 'ok', seq: 418, cash: seedCash(), admin: seedAdmin(),
 })
 let state = fresh()
 const listeners = new Set<() => void>()
@@ -37,13 +40,13 @@ const timers = new Set<ReturnType<typeof setTimeout>>()
 export const setWork = (patch: Partial<WorkState>) => { state = { ...state, ...patch }; listeners.forEach((l) => l()) }
 export const getWork = () => state
 export const useWork = () => useSyncExternalStore((l) => { listeners.add(l); return () => listeners.delete(l) }, getWork)
-export function resetWork() { timers.forEach(clearTimeout); timers.clear(); setWork({ ...fresh(), open: undefined }) }
+export function resetWork() { timers.forEach(clearTimeout); timers.clear(); resetMatrix(); setWork({ ...fresh(), open: undefined }) }
 const later = (ms: number, run: () => void) => { const t = setTimeout(() => { timers.delete(t); run() }, ms); timers.add(t) }
 
 /* ---- People ---- */
-export type Access = 'maker' | 'approver' | 'viewer' | 'treasury'
+export type Access = 'maker' | 'approver' | 'viewer' | 'treasury' | 'admin' | 'auditor'
 export const personOf = (user: User): PersonId => (Object.keys(PEOPLE) as PersonId[]).find((p) => PEOPLE[p].userId === user.userId) ?? 'meena'
-export const accessOf = (user: User): Access => (user.role === 'Maker' ? 'maker' : user.approver ? 'approver' : user.role === 'Treasury' ? 'treasury' : 'viewer')
+export const accessOf = (user: User): Access => (user.role === 'Maker' ? 'maker' : user.approver ? 'approver' : user.role === 'Treasury' ? 'treasury' : user.role === 'Admin' ? 'admin' : user.role === 'Auditor' ? 'auditor' : 'viewer')
 export function useMe() {
   const user = useStore().session?.user
   return { user, me: user ? personOf(user) : 'meena' as PersonId, access: user ? accessOf(user) : 'maker' as Access }
@@ -65,7 +68,7 @@ export const accountText = (id: AccountId) => { const a = account(id); return `$
 /** Where an item's money comes from: a payment account, or one of the accounts in Priya's cash position. */
 export const debit = (i: Item) => { if (!i.sweep) { const a = account(i.account); return { text: accountText(i.account).replace('  ', ' '), balance: a.balance } } const a = cashAccount(state.cash, i.sweep.from); return { text: cashText(a), balance: available(a) } }
 export const payeeBank = (p: Payee) => `${p.bank} ···· ${p.last4}`
-export const setPayDraft = (patch: Partial<PayDraft>) => setWork({ pay: { ...state.pay, ...patch } })
+export const setPayDraft = (patch: Partial<PayDraft>) => setWork({ draftBy: actor(), pay: { ...state.pay, ...patch } })
 export const patchItem = (id: string, patch: Partial<Item>, event?: Omit<WorkEvent, 'at'>) =>
   setWork({ items: state.items.map((i) => (i.id === id ? { ...i, ...patch, events: event ? [{ at: Date.now(), ...event }, ...i.events] : (patch.events ?? i.events) } : i)) })
 const patchPayee = (id: string, patch: Partial<Payee>, event?: Omit<WorkEvent, 'at'>) =>
@@ -73,8 +76,7 @@ const patchPayee = (id: string, patch: Partial<Payee>, event?: Omit<WorkEvent, '
 export const nextRef = (prefix: string) => { const n = state.seq; setWork({ seq: n + 1 }); return `${prefix}-${TODAY}-${String(n).padStart(5, '0')}` }
 
 /* ---- Who can act ---- */
-export const itemRule = (i: Item) => (i.kind === 'admin' ? { no: 0, steps: [{ who: ['rakesh'] as PersonId[], need: 1 }], dsc: false, text: 'Admin changes need a second admin: Rakesh Sharma.' }
-  : i.kind === 'sweep' ? { no: 0, steps: [{ who: ['rakesh'] as PersonId[], need: 1 }], dsc: false, text: 'Money between your own accounts: Rakesh Sharma approves, whatever the amount.' } : ruleFor(i.amount))
+export const itemRule = (i: Item): Rule => (i.kind === 'sweep' ? { no: 0, steps: [{ who: ['rakesh'] as PersonId[], need: 1 }], dsc: false, text: 'Money between your own accounts: Rakesh Sharma approves, whatever the amount.' } : ruleFor(i.amount, i.submittedAt || undefined))
 export const waitsFor = (i: Item, me: PersonId) => i.status === 'waiting' && i.maker !== me && !!itemRule(i).steps[i.step]?.who.includes(me) && !i.approvals.some((a) => a.who === me)
 export const needsDsc = (i: Item) => i.step === 1 && itemRule(i).dsc
 export const queueFor = (me: PersonId) => state.items.filter((i) => waitsFor(i, me)).sort((a, b) => (a.valueDate ?? '9').localeCompare(b.valueDate ?? '9'))
@@ -88,7 +90,7 @@ export function statusOf(i: Item): { tone: 'success' | 'danger' | 'warning' | 'n
       const me = actor()
       if (waitsFor(i, me)) return { tone: 'warning', text: 'Waiting for you' }
       if (i.step === 0 && rule.steps[0].who.includes('arjun')) return { tone: 'warning', text: 'Waiting for Arjun' }
-      return { tone: 'info', text: rule.no === 4 ? `With directors · ${i.approvals.filter((a) => a.step === 1).length} of 2` : 'With Mr. Sharma' }
+      return { tone: 'info', text: rule.steps[1]?.who.length > 1 ? `With directors · ${i.approvals.filter((a) => a.step === 1).length} of ${rule.steps[1].need}` : 'With Mr. Sharma' }
     }
     case 'sentback': return { tone: 'warning', text: i.maker === actor() ? 'Sent back to you' : `Sent back to ${first(i.maker)}` }
     case 'rejected': return { tone: 'danger', text: 'Rejected' }
@@ -97,7 +99,7 @@ export function statusOf(i: Item): { tone: 'success' | 'danger' | 'warning' | 'n
     case 'expired': return { tone: 'neutral', text: i.kind === 'tax' ? 'CPIN expired' : 'Expired' }
     case 'scheduled': return { tone: 'neutral', text: 'Scheduled' }
     case 'sending': return { tone: 'info', text: 'Sending' }
-    case 'paid': return { tone: 'success', text: i.kind === 'payee' || i.kind === 'admin' ? 'Approved' : i.kind === 'sweep' ? 'Moved' : 'Paid' }
+    case 'paid': return { tone: 'success', text: i.kind === 'payee' ? 'Approved' : i.kind === 'sweep' ? 'Moved' : 'Paid' }
     case 'returned': return { tone: 'warning', text: 'Returned by bank' }
     case 'failed': return { tone: 'danger', text: 'Failed' }
   }
@@ -107,35 +109,46 @@ export function statusOf(i: Item): { tone: 'success' | 'danger' | 'warning' | 'n
 export type SubmitCheck = { kind: 'ok' } | { kind: 'password' | 'code'; left: number } | { kind: 'expired' } | { kind: 'locked'; until: number }
 const SUBMIT_KEY = 'submit/'
 export const submitKey = () => SUBMIT_KEY + (authState().session?.user.userId ?? '')
+/** When this person may submit again; 0 if they aren't locked. */
+export const submitLock = (userId = authState().session?.user.userId ?? '') => state.submitLocks[userId] ?? 0
+/** Kiran can switch the password and code off for people who start payments. Admins and approvers always confirm. */
+export const stepUp = () => { const u = authState().session?.user; return state.admin.settings.stepUp || !u || !['maker', 'treasury'].includes(accessOf(u)) }
+export const confirmText = () => (stepUp() ? 'You’ll confirm with your transaction password and an OTP.' : 'Password and OTP are off for makers, so this goes straight for approval.')
 /** Wrong passwords and wrong codes share three tries. The third locks submitting for 30 minutes. */
 export function checkSubmit(password: string, code: string): SubmitCheck {
   const user = authState().session!.user
-  if (state.submitLock > Date.now()) return { kind: 'locked', until: state.submitLock }
+  const id = user.userId, lock = submitLock(id)
+  if (lock > Date.now()) return { kind: 'locked', until: lock }
   const c = bank.challenge(submitKey())
   const wrong = (kind: 'password' | 'code'): SubmitCheck => {
-    const n = state.submitWrong + 1
-    if (n < 3) { setWork({ submitWrong: n }); return { kind, left: 3 - n } }
+    const n = (state.submitWrong[id] ?? 0) + 1
+    if (n < 3) { setWork({ submitWrong: { ...state.submitWrong, [id]: n } }); return { kind, left: 3 - n } }
     const until = Date.now() + 30 * 60_000
-    setWork({ submitWrong: 0, submitLock: until }); bank.endChallenge(submitKey())
+    setWork({ submitWrong: { ...state.submitWrong, [id]: 0 }, submitLocks: { ...state.submitLocks, [id]: until } }); bank.endChallenge(submitKey())
     return { kind: 'locked', until }
   }
   if (password !== user.transactionPassword && !demoMode.acceptAny) return wrong('password')
   if (!c || Date.now() >= c.expiresAt) return { kind: 'expired' }
   if (code !== DEMO_CODES.sms && !demoMode.acceptAny) return wrong('code')
-  bank.endChallenge(submitKey()); setWork({ submitWrong: 0 })
+  bank.endChallenge(submitKey()); setWork({ submitWrong: { ...state.submitWrong, [id]: 0 } })
   return { kind: 'ok' }
 }
 
 /* ---- Payments ---- */
 export const findDuplicate = (d: PayDraft, amount: number) => state.items.find((i) => i.kind === 'payment' && i.payeeId === d.payeeId && i.id !== d.editId && i.amount === amount && !!d.invoice.trim() && i.invoice?.toLowerCase() === d.invoice.trim().toLowerCase() && ['paid', 'sending', 'scheduled', 'waiting'].includes(i.status) && Math.abs(daysFrom(i.valueDate ?? TODAY)) <= 30)
-export const dailyLeft = () => Math.max(0, state.dailyLimit - state.sentToday)
-export function startPayment(patch: Partial<PayDraft> = {}) { setWork({ pay: { ...emptyPay(), ...patch } }) }
+/** Limits an admin set for someone who was added later. The sample people keep the company's limits. */
+export const myLimits = () => { const me = actor(), u = state.admin.users.find((x) => x.id === me); return u?.daily ? { per: u.perPayment ?? Infinity, daily: u.daily, accounts: u.access, types: u.types ?? [] } : null }
+/** The accounts this person may pay from. */
+export const myAccounts = () => { const mine = myLimits(); return mine ? state.accounts.filter((a) => mine.accounts[a.id as 'main' | 'salary'] === 'initiate') : state.accounts }
+export const dailyLimit = () => myLimits()?.daily ?? state.dailyLimit
+export const dailyLeft = () => { const me = actor(), mine = myLimits(); return Math.max(0, mine ? mine.daily - state.items.filter((i) => i.maker === me && !['withdrawn', 'rejected', 'cancelled', 'expired'].includes(i.status)).reduce((n, i) => n + i.amount, 0) : state.dailyLimit - state.sentToday) }
+export function startPayment(patch: Partial<PayDraft> = {}) { setWork({ draftBy: actor(), pay: { ...emptyPay(myAccounts()[0]?.id), ...patch } }) }
 export function savePayDraft() {
   const id = state.pay.draftId ?? `DRAFT-${state.seq}`
   setWork({ seq: state.seq + (state.pay.draftId ? 0 : 1), saved: [{ id, savedAt: Date.now(), draft: { ...state.pay, draftId: id } }, ...state.saved.filter((s) => s.id !== id)], pay: emptyPay() })
 }
 export const removeDraft = (id?: string) => setWork({ saved: state.saved.filter((s) => s.id !== id) })
-const askChecker = (i: Item, title = 'Waiting for your approval') => notify('arjun', title, `${i.name}${i.amount ? `, ${inr(i.amount)}` : ''}, from Meena.`, `/approvals/${i.id}`, 'check')
+const askChecker = (i: Item, title = 'Waiting for your approval') => notify('arjun', title, `${i.name}${i.amount ? `, ${inr(i.amount)}` : ''}, from ${first(i.maker)}.`, `/approvals/${i.id}`, 'check')
 
 export function submitPayment(amount: number): string {
   const d = state.pay, payee = findPayee(d.payeeId)!, now = Date.now(), me = actor()
@@ -155,12 +168,12 @@ export function submitPayment(amount: number): string {
     const title = `Edited by ${PEOPLE[me].name}, Maker`
     const hadApproval = old.approvals.length > 0
     patchItem(old.id, { ...common, reset: hadApproval && old.amount !== amount ? { from: old.amount, to: amount, at: now } : undefined, events: [{ kind: 'submitted', title: 'Submitted again with transaction password and OTP', at: now, who: me }, { kind: 'edited', title, at: now, who: me, changes }, ...old.events] })
-    removeDraft(d.draftId); setPayDraft({ step: 4, doneId: old.id }); askChecker(findItem(old.id)!, 'Meena edited a payment')
+    removeDraft(d.draftId); setPayDraft({ step: 4, doneId: old.id }); askChecker(findItem(old.id)!, `${first(me)} edited a payment`)
     return old.id
   }
   const id = nextRef('PAY')
   const events: WorkEvent[] = [{ kind: 'submitted', title: `Submitted by ${PEOPLE[me].name}, Maker`, at: now, who: me, note: 'With transaction password and OTP' }, { kind: 'created', title: `Created by ${PEOPLE[me].name}, Maker`, at: now - 1000, who: me }]
-  if (twin) events.unshift({ kind: 'risk', title: `Duplicate check: matches ${twin.id}`, at: now, note: 'Meena saw the warning and submitted it anyway.' })
+  if (twin) events.unshift({ kind: 'risk', title: `Duplicate check: matches ${twin.id}`, at: now, note: `${first(me)} saw the warning and submitted it anyway.` })
   else if (common.hint) events.unshift({ kind: 'risk', title: 'AI risk check: review carefully', at: now, note: common.hint.reasons[0] })
   const item: Item = { id, kind: 'payment', maker: me, createdAt: now, events, ...common } as Item
   setWork({ items: [item, ...state.items] })
@@ -299,17 +312,17 @@ const askPayee = (payee: Payee, title: string) => {
   const now = Date.now(), id = `BEN-2026-1231-${String(state.seq - 400).padStart(2, '0')}`
   setWork({ seq: state.seq + 1, items: [{ id, kind: 'payee', name: `${title} · ${payee.name}`, payeeId: payee.id, amount: 0, maker: actor(), status: 'waiting', step: 0, approvals: [], createdAt: now, submittedAt: now, valueDate: null, method: 'NEFT', account: 'main', events: [{ kind: 'created', title: `Added by ${PEOPLE[actor()].name}`, at: now, who: actor() }],
     hint: payee.match === 'none' ? { lead: 'The name at the bank is different. Check it with the supplier before you approve.', reasons: [`${payee.bank} says this account belongs to ${payee.nameAtBank}.`, 'Meena saw this and saved it anyway.'], basis: 'Checked against all of Sharma Textiles’ payees.' } : undefined }, ...state.items] })
-  notify('arjun', 'Payee waiting for you', `${title}: ${payee.name}, from Meena.`, `/approvals/${id}`, 'shield')
+  notify('arjun', 'Payee waiting for you', `${title}: ${payee.name}, from ${first(actor())}.`, `/approvals/${id}`, 'shield')
 }
 export function addPayee(p: Pick<Payee, 'name' | 'legal' | 'bank' | 'last4' | 'ifsc' | 'about' | 'match' | 'nameAtBank'>) {
   const id = `${p.name.toLowerCase().replace(/[^a-z0-9]+/g, '-')}-${state.seq}`
-  const payee: Payee = { id, ...p, added: TODAY, status: 'waiting', past: [], events: [{ kind: 'created', title: 'Added by Meena Patel, Maker', at: Date.now(), who: 'meena', note: p.match === 'strong' ? `Name check: strong match with “${p.nameAtBank}” at ${p.bank}` : `Name check: does not match “${p.nameAtBank}” at ${p.bank}. Saved anyway.` }] }
+  const payee: Payee = { id, ...p, added: TODAY, status: 'waiting', past: [], events: [{ kind: 'created', title: `Added by ${PEOPLE[actor()].name}, Maker`, at: Date.now(), who: actor(), note: p.match === 'strong' ? `Name check: strong match with “${p.nameAtBank}” at ${p.bank}` : `Name check: does not match “${p.nameAtBank}” at ${p.bank}. Saved anyway.` }] }
   setWork({ payees: [payee, ...state.payees] }); askPayee(payee, 'New payee')
   return id
 }
 export function changePayeeAccount(id: string, bankName: string, last4: string, ifsc: string) {
   const p = findPayee(id)!
-  patchPayee(id, { bank: bankName, last4, ifsc, status: 'waiting', pastBank: payeeBank(p), was: { bank: p.bank, last4: p.last4, ifsc: p.ifsc, status: p.status } }, { kind: 'edited', title: 'Account details changed by Meena Patel', who: 'meena', note: 'Waiting for Arjun’s approval. Payments stay on hold until then.', changes: [{ what: 'Account number', from: `···· ${p.last4}`, to: `···· ${last4}` }, { what: 'IFSC', from: p.ifsc, to: ifsc }] })
+  patchPayee(id, { bank: bankName, last4, ifsc, status: 'waiting', pastBank: payeeBank(p), was: { bank: p.bank, last4: p.last4, ifsc: p.ifsc, status: p.status } }, { kind: 'edited', title: `Account details changed by ${PEOPLE[actor()].name}`, who: actor(), note: 'Waiting for Arjun’s approval. Payments stay on hold until then.', changes: [{ what: 'Account number', from: `···· ${p.last4}`, to: `···· ${last4}` }, { what: 'IFSC', from: p.ifsc, to: ifsc }] })
   askPayee(findPayee(id)!, 'Account change')
 }
 
@@ -422,7 +435,7 @@ function finishUpload(u: Upload) {
   const file: SalaryFile = { id, name: u.name, size: u.size, stage: 'draft', updatedAt: now, checkedAt: now, valueDate: u.valueDate, account: u.account, rows: u.rows, fixes: {} }
   setWork({ seq: state.seq + (same ? 0 : 1), upload: null, files: [file, ...state.files.filter((f) => f.id !== id)], open: `checked:${id}` })
   const c = checked(file)
-  notify('meena', c.problems.size ? `${plural(c.problems.size, 'row')} in ${u.name} need${c.problems.size === 1 ? 's' : ''} fixing` : `${u.name} is checked`, `${plural(c.readyCount, 'row')} ready to pay.`, `/files/${id}/${c.problems.size ? 'fix' : 'review'}`, 'file')
+  notify(actor(), c.problems.size ? `${plural(c.problems.size, 'row')} in ${u.name} need${c.problems.size === 1 ? 's' : ''} fixing` : `${u.name} is checked`, `${plural(c.readyCount, 'row')} ready to pay.`, `/files/${id}/${c.problems.size ? 'fix' : 'review'}`, 'file')
 }
 /** A linked file with only the given rows, e.g. corrected rows or rows the bank sent back. */
 export function linkedFile(parent: SalaryFile, rows: Row[], name: string, from = rows.map((r) => r.row)): string {

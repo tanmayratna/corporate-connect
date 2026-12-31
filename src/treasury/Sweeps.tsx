@@ -8,7 +8,7 @@ import { SubmitModal } from '../maker/SubmitModal'
 import { formatShortDate, formatTime } from '../auth/format'
 import { TODAY } from '../work/dates'
 import { inr, inrShort, inWords, parseAmount } from '../work/money'
-import { findItem, statusOf, submitSweep, sweepWaiting, useMe, useWork } from '../work/store'
+import { confirmText, findItem, statusOf, submitSweep, sweepWaiting, useMe, useWork } from '../work/store'
 import type { Item } from '../work/types'
 import { available, cashAccount, cashText, CREDIT_RATE, howOf, moveCash, moveName, nextSweep, shortfalls, usable } from './cash'
 import type { Cash, CashId } from './cash'
@@ -59,7 +59,7 @@ export function NewSweep() {
           <div className="stepper__wide"><ApprovalPath item={item} me={me} title="Where it is now" /><div className="page__foot"><p>You’ll get a notification when Mr. Sharma decides.</p><div className="row-actions"><LinkButton size="lg" to="/cash">Back to cash position</LinkButton><LinkButton size="lg" hierarchy="primary" to={`/sweeps/${item.id}`}>View it</LinkButton></div></div></div></>
           : step === 2 ? <><section className="card"><div><h2>Review</h2><p>Mr. Sharma sees exactly what you see here.</p></div><div className="total"><small>{name}</small><strong>{inr(amount)}</strong><p>{inWords(amount)}</p></div>
             <Rows items={[['From', cashText(from)], ['Into', cashText(to)], ['When', 'As soon as Mr. Sharma approves'], ['Why', d.why]]} /><After cash={cash} d={d} amount={amount} /></section>
-            <div className="stepper__wide"><ApprovalPath item={preview} me={me} draft /><div className="page__foot"><p>You’ll confirm with your transaction password and an OTP.</p><div className="row-actions"><Button hierarchy="secondary" onClick={() => setStep(1)}>Back</Button><Button onClick={() => setAsk(true)}>Submit for approval</Button></div></div></div></>
+            <div className="stepper__wide"><ApprovalPath item={preview} me={me} draft /><div className="page__foot"><p>{confirmText()}</p><div className="row-actions"><Button hierarchy="secondary" onClick={() => setStep(1)}>Back</Button><Button onClick={() => setAsk(true)}>Submit for approval</Button></div></div></div></>
             : <form className="card" noValidate onSubmit={(e) => { e.preventDefault(); review() }}>
               <div><h2>Accounts and amount</h2><p>Money only moves between Sharma Textiles’ own accounts.</p></div>
               <div className="cols">

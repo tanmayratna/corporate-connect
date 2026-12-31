@@ -14,7 +14,7 @@ import type { Item } from '../work/types'
 
 const CODE_LIFE = 30_000
 const total = (list: Item[]) => list.reduce((n, i) => n + i.amount, 0)
-const kinds = (list: Item[]) => ([['payment', 'payment'], ['salary', 'salary file'], ['tax', 'tax payment'], ['payee', 'payee'], ['sweep', 'sweep'], ['admin', 'admin change']] as const).map(([k, name]) => [list.filter((i) => i.kind === k).length, name] as const).filter(([n]) => n).map(([n, name]) => plural(n, name)).join(' · ')
+const kinds = (list: Item[]) => ([['payment', 'payment'], ['salary', 'salary file'], ['tax', 'tax payment'], ['payee', 'payee'], ['sweep', 'sweep']] as const).map(([k, name]) => [list.filter((i) => i.kind === k).length, name] as const).filter(([n]) => n).map(([n, name]) => plural(n, name)).join(' · ')
 const finishes = (i: Item) => { const r = itemRule(i); return i.step === r.steps.length - 1 && i.approvals.filter((a) => a.step === i.step).length + 1 >= r.steps[i.step].need }
 
 /** Items above the DSC limit are signed first with the certificate, the rest with one soft-token code. */
@@ -94,7 +94,6 @@ export function outcomeText(o: ApproveOutcome): string {
   if (!i) return ''
   if (i.kind === 'payee') return 'Approved. Meena can pay them up to ₹50,000.00 at a time for 24 hours.'
   if (i.sweep) return `Approved. ${inr(i.amount)} is in ${i.to} now, and Priya has been told.`
-  if (i.kind === 'admin') return 'Approved. The change is live, and Kiran has been told.'
   if (o.next.length) return i.step === 1 && i.approvals.some((a) => a.step === 1) ? 'Signed. One more director needs to approve.' : itemRule(i).no === 4 ? 'Approved. Rakesh Sharma, Sunita Rao and Vikram Shah have been asked; any 2 can approve.' : 'Approved. Rakesh Sharma has been asked next.'
   return i.valueDate! > TODAY ? `Approved. It goes out on ${shortDay(i.valueDate!)}.` : `Approved. Sent to the bank for ${i.method}. The UTR will appear when it’s processed.`
 }

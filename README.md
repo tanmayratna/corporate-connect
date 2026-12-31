@@ -32,15 +32,16 @@ npm run build:preview  # clickable demo for a static host, in dist-preview/
 | 02 Approver: details, AI hint, reject, send back | D, F, J, R, E | `src/approver/Detail.tsx` |
 | 02 Approver: soft token and DSC | S | `src/approver/SignFlow.tsx` |
 | 03 Treasury: home, cash position, shortfall, one-off sweep | S, C | `src/treasury/` |
+| 04 Admin: home, users, add a user, pending changes | R4, A–C | `src/admin/` |
 
-Not built yet: Accounts, Collections, Trade finance, Cash credit, Reports, Settings and the admin pages.
+Not built yet: Accounts, Collections, Trade finance, Cash credit, Reports, Settings, and the admin pages for groups, roles, account access, approval rules, security settings and the audit log.
 
 ## Try a whole journey
 
 Open **Demo**, choose **Continue as Meena**, and send a payment (any transaction password and any 6-digit code).
 Then **Continue as Arjun**, approve it (any 6-digit code), and use **Run the bank's next batch** to see it paid. Everything stays in memory until you reload.
 
-To sign in by hand, only the User ID matters: `MEENA.P` maker, `ARJUN.M` checker, `RAKESH.S` and `VIKRAM.S` directors, `PRIYA.N` treasury (first sign-in). The older `RSHARMA`, `VSHAH` and `PRIYA.S` still work.
+To sign in by hand, only the User ID matters: `MEENA.P` maker, `ARJUN.M` checker, `RAKESH.S` and `VIKRAM.S` directors, `PRIYA.N` treasury (first sign-in), `KIRAN.D` admin. People Kiran adds can sign in once Mr. Sharma approves them. The older `RSHARMA`, `VSHAH` and `PRIYA.S` still work.
 Turn on **Check passwords and codes** in the Demo panel to try the wrong-password, wrong-code and lockout screens. The production build always checks them.
 
 The sample bank always starts at 2:41 pm on 31 December 2026, so due dates match the designs.

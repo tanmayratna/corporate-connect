@@ -8,7 +8,7 @@ import { formatDate, formatStamp, formatTime } from '../auth/format'
 import { fullDay, TODAY } from '../work/dates'
 import { inr, inWords } from '../work/money'
 import { first } from '../work/matrix'
-import { account, accountText, challan, emptyTax, findItem, itemRule, lookUpChallan, setWork, statusOf, submitChallan, toast, useMe, useWork, withdraw } from '../work/store'
+import { myAccounts, confirmText, submitLock, actor, account, accountText, challan, emptyTax, findItem, itemRule, lookUpChallan, setWork, statusOf, submitChallan, toast, useMe, useWork, withdraw } from '../work/store'
 import type { AccountId, Item, TaxType } from '../work/types'
 import { SubmitModal } from './SubmitModal'
 import { byDate, LoadError, Missing } from './Payments'
@@ -29,7 +29,7 @@ export function TaxHistory() {
   const { rows, pager } = usePages(list, 8)
   return (
     <>
-      <PageHead crumbs={[['Payments', '/payments'], ['Tax and challans']]} title="Tax and challans" meta="GST, income tax, customs, EPF and ESIC paid from Sharma Textiles’ accounts" actions={<LinkButton to="/tax/pay" hierarchy="primary" onClick={() => setWork({ tax: emptyTax() })}>Pay a challan</LinkButton>} />
+      <PageHead crumbs={[['Payments', '/payments'], ['Tax and challans']]} title="Tax and challans" meta="GST, income tax, customs, EPF and ESIC paid from Sharma Textiles’ accounts" actions={<LinkButton to="/tax/pay" hierarchy="primary" onClick={() => setWork({ tax: emptyTax(myAccounts()[0]?.id) })}>Pay a challan</LinkButton>} />
       <section className="card">
         <div className="toolbar"><Tabs label="Tax type" panelId="tax-panel" value={tab} onChange={(t) => { setTab(t); pager.onPage(1) }} tabs={[['all', 'All', all.length], ...(['GST', 'Income tax', 'EPF and ESIC', 'Customs'] as TaxType[]).map((t): [TaxType, string, number] => [t, t, all.filter((i) => i.tax?.type === t).length])]} />
           <div className="toolbar__right"><SearchBox label="Search CPIN, CIN or period" value={q} onChange={(v) => { setQ(v); pager.onPage(1) }} /><Select label="Status" hideLabel value={status} onPick={setStatus} options={[['', 'Any status'], ['waiting', 'Waiting'], ['scheduled', 'Scheduled'], ['paid', 'Paid'], ['expired', 'Expired'], ['rejected', 'Rejected']]} /></div></div>
@@ -46,7 +46,7 @@ export function TaxHistory() {
 }
 
 export function PayChallan() {
-  const { tax, open, submitLock } = useWork()
+  const { tax, open } = useWork()
   const go = useNavigate()
   const [busy, setBusy] = useState(false), [ask, setAsk] = useState(open === 'submit')
   const c = challan(tax.type), kind = TYPES.find((t) => t.id === tax.type)!, from = account(tax.account), done = tax.step === 4 ? findItem(tax.doneId) : undefined
@@ -56,7 +56,7 @@ export function PayChallan() {
     setBusy(true)
     setTimeout(() => { const error = lookUpChallan(tax.type, tax.ref); setBusy(false); set(error ? { error } : { error: undefined, step: 2, fetchedAt: Date.now() }) }, 800)
   }
-  const draft: Item = { id: '', kind: 'tax', name: c.form, amount: c.total, maker: 'meena', status: 'waiting', step: 0, approvals: [], createdAt: 0, submittedAt: 0, valueDate: TODAY, method: 'NEFT', account: tax.account, events: [] }
+  const draft: Item = { id: '', kind: 'tax', name: c.form, amount: c.total, maker: actor(), status: 'waiting', step: 0, approvals: [], createdAt: 0, submittedAt: 0, valueDate: TODAY, method: 'NEFT', account: tax.account, events: [] }
   if (done) return <ChallanDetail item={done} fresh />
   return (
     <>
@@ -75,7 +75,7 @@ export function PayChallan() {
             <div><h2>Check the challan</h2><p>These details come from the {c.portal} and can’t be changed here.</p></div>
             <Input label={kind.label} value={tax.ref} readOnly hint={`Fetched from the ${c.portal} at ${formatTime(tax.fetchedAt ?? Date.now())}`} />
             <Rows items={[...c.payer, [c.type === 'GST' ? 'Return period' : 'Period', c.period], ['Valid till', fullDay(c.validTill)], ...c.lines.map(([n, a]): [string, string] => [n, inr(a)]), ['Total', inr(c.total)]]} />
-            <Select label="Pay from" value={tax.account} onPick={(v) => set({ account: v as AccountId })} options={(['main', 'salary', 'capex', 'vapi'] as AccountId[]).map((a): [string, string] => [a, accountText(a)])} hint={`${inr(from.balance)} available`} error={from.frozenSince ? `Debit freeze since ${from.frozenSince}. Pick another account or call your relationship manager.` : undefined} />
+            <Select label="Pay from" value={tax.account} onPick={(v) => set({ account: v as AccountId })} options={myAccounts().map(({ id: a }): [string, string] => [a, accountText(a)])} hint={`${inr(from.balance)} available`} error={from.frozenSince ? `Debit freeze since ${from.frozenSince}. Pick another account or call your relationship manager.` : undefined} />
             <div className="card__foot"><Button hierarchy="secondary" onClick={() => set({ step: 1 })}>Back</Button><Button disabled={!!from.frozenSince} onClick={() => set({ step: 3 })}>Continue to review</Button></div>
           </section>
         )}
@@ -85,8 +85,8 @@ export function PayChallan() {
             <div className="total"><small>You’re paying {c.title} to the government</small><strong>{inr(c.total)}</strong><p>{inWords(c.total)}</p></div>
             <Rows items={[['Challan', `${c.form} · ${c.refName} ${tax.ref}`], c.payer[0], ['Tax period', c.period], ['Split', c.lines.filter(([, a]) => a).map(([n, a]) => `${n} ${inr(a)}`).join(' · ')], ['Pay from', accountText(tax.account)], ['Challan valid till', fullDay(c.validTill)]]} />
           </section>
-          <div className="stepper__wide"><ApprovalPath item={draft} me="meena" draft /><div className="page__foot"><p>You’ll confirm with your transaction password and an OTP.</p><div className="row-actions"><Button hierarchy="secondary" onClick={() => set({ step: 2 })}>Back</Button><Button onClick={() => setAsk(true)}>Submit for approval</Button></div></div></div>
-          {ask && <SubmitModal title={`Pay ${inr(c.total)} ${c.title} for ${c.period.split(' ')[0]}?`} sub={`${c.refName} ${tax.ref}  ·  from ${accountText(tax.account).replace('  ', ' ')}`} saved="Nothing was sent. The challan is still here." rows={[['Goes to', itemRule(draft).steps.length > 1 ? 'Arjun Mehta, then Rakesh Sharma' : 'Arjun Mehta, Checker'], [`Reaches ${c.type === 'GST' ? 'GSTN' : `the ${c.portal}`}`, 'Within minutes of the last approval']]} onClose={() => { setAsk(false); if (submitLock > Date.now()) go('/tax') }} onOk={() => { submitChallan() }} />}
+          <div className="stepper__wide"><ApprovalPath item={draft} me={actor()} draft /><div className="page__foot"><p>{confirmText()}</p><div className="row-actions"><Button hierarchy="secondary" onClick={() => set({ step: 2 })}>Back</Button><Button onClick={() => setAsk(true)}>Submit for approval</Button></div></div></div>
+          {ask && <SubmitModal title={`Pay ${inr(c.total)} ${c.title} for ${c.period.split(' ')[0]}?`} sub={`${c.refName} ${tax.ref}  ·  from ${accountText(tax.account).replace('  ', ' ')}`} saved="Nothing was sent. The challan is still here." rows={[['Goes to', itemRule(draft).steps.length > 1 ? 'Arjun Mehta, then Rakesh Sharma' : 'Arjun Mehta, Checker'], [`Reaches ${c.type === 'GST' ? 'GSTN' : `the ${c.portal}`}`, 'Within minutes of the last approval']]} onClose={() => { setAsk(false); if (submitLock() > Date.now()) go('/tax') }} onOk={() => { submitChallan() }} />}
         </>}
       </StepLayout>
     </>

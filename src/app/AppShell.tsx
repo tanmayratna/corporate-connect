@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react'
 import type { ReactNode } from 'react'
 import { Link, Navigate, Outlet, useLocation, useNavigate } from 'react-router'
-import { ArrowsLeftRightIcon, BankIcon, CaretDownIcon, ChartBarIcon, ChartLineUpIcon, CoinsIcon, GlobeIcon, HandCoinsIcon, CheckCircleIcon, ClockCounterClockwiseIcon, ClockIcon, GearIcon, HouseIcon, ListIcon, PaperPlaneTiltIcon, QuestionIcon, ReceiptIcon, SidebarSimpleIcon, SignOutIcon, XIcon } from '@phosphor-icons/react'
+import { ArrowsLeftRightIcon, BankIcon, CaretDownIcon, ChartBarIcon, ChartLineUpIcon, CoinsIcon, GlobeIcon, HandCoinsIcon, CheckCircleIcon, ClockCounterClockwiseIcon, ClockIcon, GearIcon, HouseIcon, ListIcon, PaperPlaneTiltIcon, QuestionIcon, ReceiptIcon, SidebarSimpleIcon, SignOutIcon, UsersThreeIcon, ShieldCheckIcon, XIcon } from '@phosphor-icons/react'
 import type { Icon } from '@phosphor-icons/react'
 import { BankLogo } from '../brand/BankLogo'
 import { NoteButton } from '../components/ui'
@@ -11,6 +11,7 @@ import { isSessionOver, signOut, signOutIdle, touch, useBank, useNow, useStore }
 import { accessOf, personOf, setWork, useWork } from '../work/store'
 import type { Access } from '../work/store'
 import { initials } from '../work/matrix'
+import { isAdmin } from '../admin/store'
 import { TimeoutModal } from './TimeoutModal'
 import { Notifications } from './Notifications'
 import { GlobalSearch } from './GlobalSearch'
@@ -20,16 +21,23 @@ const payments = (sub: NavItem['sub']): NavItem => ({ name: 'Payments', to: '/pa
 const HOME: NavItem = { name: 'Home', to: '/home', icon: HouseIcon }
 const REST: NavItem[] = [{ name: 'Accounts', to: '/accounts', icon: BankIcon }, { name: 'Reports', to: '/reports', icon: ChartBarIcon }]
 const APPROVALS: NavItem = { name: 'Approvals', to: '/approvals', icon: CheckCircleIcon, sub: [{ name: 'Waiting for me', to: '/approvals' }, { name: 'Approved by me', to: '/approvals/approved' }, { name: 'Rejected by me', to: '/approvals/rejected' }] }
+const ADMIN_PAGES = [['Users', 'users'], ['Groups', 'groups'], ['Roles and entitlements', 'roles'], ['Account access', 'access'], ['Approval rules', 'rules'], ['Who can do what', 'who-can'], ['Pending changes', 'changes'], ['Security settings', 'security']]
+const admin = (only?: string[]): NavItem => ({ name: 'Admin', to: '/admin/users', icon: UsersThreeIcon, sub: ADMIN_PAGES.filter(([, p]) => !only || only.includes(p)).map(([name, p]) => ({ name, to: `/admin/${p}` })) })
+const AUDIT: NavItem = { name: 'Audit log', to: '/audit', icon: ShieldCheckIcon }
+/** What an auditor may open. Nothing here changes anything. */
+const READ_ONLY = ['users', 'rules', 'who-can']
 /** Menus follow what the role may do. A page someone can't open is never listed. */
 const NAV: Record<Access, NavItem[]> = {
   maker: [HOME, payments([{ name: 'Single payment', to: '/payments/new' }, { name: 'Bulk salary files', to: '/files' }, { name: 'Beneficiaries', to: '/beneficiaries' }, { name: 'Payment history', to: '/payments' }]), { name: 'Tax and challans', to: '/tax', icon: ReceiptIcon }, ...REST],
   approver: [HOME, APPROVALS, payments([{ name: 'Payment history', to: '/payments' }]), ...REST],
   treasury: [HOME, { name: 'Cash position', to: '/cash', icon: ChartLineUpIcon }, { ...APPROVALS, sub: undefined }, payments([{ name: 'Payment history', to: '/payments' }]), REST[0], { name: 'Sweeps and pooling', to: '/sweeps', icon: ArrowsLeftRightIcon }, { name: 'Collections', to: '/collections', icon: HandCoinsIcon }, { name: 'Trade finance', to: '/trade', icon: GlobeIcon }, { name: 'Cash credit', to: '/credit', icon: CoinsIcon }, REST[1]],
+  admin: [HOME, admin(), AUDIT],
+  auditor: [HOME, admin(READ_ONLY), AUDIT],
   viewer: [HOME, { ...APPROVALS, sub: undefined }, payments([{ name: 'Payment history', to: '/payments' }]), ...REST],
 }
-const TITLES: [string, string][] = [['/cash', 'Cash position'], ['/sweeps', 'Sweeps and pooling'], ['/collections', 'Collections'], ['/trade', 'Trade finance'], ['/credit', 'Cash credit'], ['/payments/new', 'New payment'], ['/payments', 'Payment history'], ['/files', 'Bulk salary files'], ['/beneficiaries', 'Beneficiaries'], ['/tax', 'Tax and challans'], ['/approvals', 'Approvals'], ['/login-history', 'Login history'], ['/accounts', 'Accounts'], ['/reports', 'Reports'], ['/settings', 'Settings'], ['/notifications', 'Notifications'], ['/home', 'Home']]
+const TITLES: [string, string][] = [['/cash', 'Cash position'], ['/sweeps', 'Sweeps and pooling'], ['/collections', 'Collections'], ['/trade', 'Trade finance'], ['/credit', 'Cash credit'], ['/payments/new', 'New payment'], ['/payments', 'Payment history'], ['/files', 'Bulk salary files'], ['/beneficiaries', 'Beneficiaries'], ['/tax', 'Tax and challans'], ['/approvals', 'Approvals'], ['/login-history', 'Login history'], ['/accounts', 'Accounts'], ['/reports', 'Reports'], ['/settings', 'Settings'], ['/notifications', 'Notifications'], ['/audit', 'Audit log'], ...ADMIN_PAGES.map(([name, p]): [string, string] => [`/admin/${p}`, name]), ['/home', 'Home']]
 /** Pages that belong to some roles only. Everyone else is taken to their own home page. */
-const ONLY: [RegExp, Access[]][] = [[/^\/(payments\/new|files|beneficiaries|tax)/, ['maker']], [/^\/(cash|sweeps|collections|trade|credit)/, ['treasury']], [/^\/approvals/, ['approver', 'viewer', 'treasury']]]
+const ONLY: [RegExp, Access[]][] = [[/^\/(payments\/new|files|beneficiaries|tax)/, ['maker']], [/^\/(cash|sweeps|collections|trade|credit)/, ['treasury']], [/^\/approvals/, ['approver', 'viewer', 'treasury']], [/^\/(payments|accounts|reports)/, ['maker', 'approver', 'viewer', 'treasury']]]
 const under = (path: string, to: string) => path === to || path.startsWith(`${to}/`)
 /** The longest menu path that contains the current page wins, so /payments/new isn't also "Payment history". */
 const activePath = (nav: NavItem[], path: string) => nav.flatMap((n) => [n.to, ...(n.sub ?? []).map((s) => s.to)]).filter((to) => under(path, to)).sort((a, b) => b.length - a.length)[0]
@@ -51,7 +59,7 @@ function useDismiss(open: boolean, close: () => void) {
 }
 
 function FullNav({ nav, active }: { nav: NavItem[]; active?: string }) {
-  const [closed, setClosed] = useState<string[]>([])
+  const [closed, setClosed] = useState<string[]>(() => (nav.filter((n) => (n.sub?.length ?? 0) > 1).length > 1 && !active?.startsWith('/admin') ? ['Admin'] : []))
   return (
     <nav aria-label="Main">
       {nav.map((n) => {
@@ -119,8 +127,10 @@ export function AppShell() {
 
   if (!session) return <Navigate to={flow.stage === 'ended' ? (flow.step === 2 ? '/signed-in-elsewhere' : '/signed-out') : '/sign-in'} replace />
   const { user } = session
-  const access = accessOf(user), nav = NAV[access], active = activePath(nav, pathname)
-  if (ONLY.some(([page, roles]) => page.test(pathname) && !roles.includes(access))) return <Navigate to="/home" replace />
+  const access = accessOf(user), me = personOf(user), both = access !== 'admin' && isAdmin(me), nav = both ? [...NAV[access].slice(0, -1), admin(), AUDIT, REST[1]] : NAV[access], active = activePath(nav, pathname)
+  const mayAdmin = access === 'admin' || both || (access === 'auditor' && (pathname.startsWith('/audit') || READ_ONLY.some((p) => under(pathname, `/admin/${p}`)) && !pathname.endsWith('/new')))
+  if ((/^\/(admin|audit)/.test(pathname) && !mayAdmin) || ONLY.some(([page, roles]) => page.test(pathname) && !roles.includes(access))) return <Navigate to="/home" replace />
+  const roleShown = both ? `${user.role} + Admin` : user.role
   const collapsed = choice ? choice === 'collapsed' : isNarrow
   const toggle = () => { const next = collapsed ? 'expanded' : 'collapsed'; setChoice(next); try { localStorage.setItem(keyFor(user.userId), next) } catch { /* storage blocked: it just isn't remembered */ } }
   const leave = () => { signOut(); go('/sign-in') }
@@ -161,8 +171,8 @@ export function AppShell() {
             <span className="top__last"><ClockIcon size={14} />Last sign-in {formatShortDate(session.previousSignIn)}, {formatTime(session.previousSignIn)}</span>
             <Notifications me={personOf(user)} />
             <div className="profile" ref={profile}>
-              <button type="button" className="profile__btn" aria-expanded={menu} aria-label={`${user.name}, ${user.role}`} onClick={() => setMenu(!menu)}><span className="avatar" aria-hidden="true">{initials(user.name)}</span><span className="profile__name">{user.name}<small>{user.role}</small></span><CaretDownIcon size={14} /></button>
-              {menu && <div className="profile__menu"><p className="profile__who">{user.name}<small>{user.role}</small></p><button type="button" onClick={() => { setMenu(false); go('/login-history') }}><ClockCounterClockwiseIcon size={16} />Login history</button><button type="button" onClick={leave}><SignOutIcon size={16} />Sign out</button></div>}
+              <button type="button" className="profile__btn" aria-expanded={menu} aria-label={`${user.name}, ${roleShown}`} onClick={() => setMenu(!menu)}><span className="avatar" aria-hidden="true">{initials(user.name)}</span><span className="profile__name">{user.name}<small>{roleShown}</small></span><CaretDownIcon size={14} /></button>
+              {menu && <div className="profile__menu"><p className="profile__who">{user.name}<small>{roleShown}</small></p><button type="button" onClick={() => { setMenu(false); go('/login-history') }}><ClockCounterClockwiseIcon size={16} />Login history</button><button type="button" onClick={leave}><SignOutIcon size={16} />Sign out</button></div>}
             </div>
           </div>
         </header>

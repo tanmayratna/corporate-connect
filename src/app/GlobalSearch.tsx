@@ -3,7 +3,8 @@ import type { KeyboardEvent as Key } from 'react'
 import { useNavigate } from 'react-router'
 import { MagnifyingGlassIcon, XIcon } from '@phosphor-icons/react'
 import { inr } from '../work/money'
-import { linkFor, payeeBank, statusOf, useWork } from '../work/store'
+import { actor, linkFor, payeeBank, statusOf, useWork } from '../work/store'
+import { isAdmin, roleText, users, waitingChanges } from '../admin/store'
 import type { Access } from '../work/store'
 
 type Hit = { id: string; group: string; title: string; note: string; to: string }
@@ -22,8 +23,11 @@ export function GlobalSearch({ access }: { access: Access }) {
   const q = text.trim().toLowerCase(), digits = q.replace(/[,₹\s]/g, '')
   const has = (...parts: (string | undefined)[]) => parts.some((p) => p?.toLowerCase().includes(q))
   const maker = access === 'maker'
+  const admin = access === 'admin' || access === 'auditor' || isAdmin(actor())
   const hits: Hit[] = q.length < 2 ? [] : [
-    ...items.filter((i) => (maker ? i.kind !== 'admin' && i.maker === 'meena' : true) && i.kind !== 'payee' && (has(i.name, i.id, i.invoice, i.tax?.ref) || (/^\d{3,}/.test(digits) && String(i.amount).startsWith(digits)))).slice(0, 5)
+    ...(admin ? users().filter((u) => has(u.name, u.id)).slice(0, 5).map((u) => ({ id: u.id, group: 'Users', title: u.name, note: `${u.id} · ${roleText(u)}`, to: `/admin/users?q=${u.id}` })) : []),
+    ...(access === 'admin' ? waitingChanges().filter((c) => has(c.title, c.id)).slice(0, 4).map((c) => ({ id: c.id, group: 'Pending changes', title: c.title, note: c.sub, to: `/admin/changes/${c.id}` })) : []),
+    ...items.filter((i) => access !== 'admin' && access !== 'auditor' && (maker ? i.maker === actor() : true) && i.kind !== 'payee' && (has(i.name, i.id, i.invoice, i.tax?.ref) || (/^\d{3,}/.test(digits) && String(i.amount).startsWith(digits)))).slice(0, 5)
       .map((i) => ({ id: i.id, group: 'Payments', title: i.name, note: `${i.amount ? `${inr(i.amount)} · ` : ''}${statusOf(i).text}`, to: maker ? linkFor(i) : i.status === 'waiting' || i.kind !== 'payment' ? `/approvals/${i.id}` : `/payments/${i.id}` })),
     ...(maker ? payees.filter((p) => has(p.name, p.last4, p.ifsc)).slice(0, 4).map((p) => ({ id: p.id, group: 'Beneficiaries', title: p.name, note: payeeBank(p), to: `/beneficiaries/${p.id}` })) : []),
     ...(maker ? files.filter((f) => has(f.name, f.id)).slice(0, 3).map((f) => ({ id: f.id, group: 'Files', title: f.name, note: f.id, to: f.stage === 'draft' ? `/files/${f.id}/fix` : `/files/${f.id}` })) : []),
@@ -41,7 +45,7 @@ export function GlobalSearch({ access }: { access: Access }) {
       <div className="field__box">
         <MagnifyingGlassIcon size={16} />
         <input ref={input} className="field__input" type="text" role="combobox" aria-label="Search" aria-expanded={show} aria-controls={`${id}-l`} aria-autocomplete="list" aria-activedescendant={show && hits[at] ? `${id}-${at}` : undefined} autoComplete="off"
-          placeholder={maker ? 'Search payments, beneficiaries, files' : 'Search payments, files, challans'} value={text} onFocus={() => setOpen(true)} onChange={(e) => { setText(e.target.value); setOpen(true); setAt(0) }} onKeyDown={keys} />
+          placeholder={access === 'admin' || access === 'auditor' ? 'Search users, groups and rules' : maker ? 'Search payments, beneficiaries, files' : 'Search payments, files, challans'} value={text} onFocus={() => setOpen(true)} onChange={(e) => { setText(e.target.value); setOpen(true); setAt(0) }} onKeyDown={keys} />
         <kbd aria-hidden="true">{mac ? '⌘K' : 'Ctrl K'}</kbd>
         {text && <button type="button" className="field__eye" aria-label="Clear search" onClick={() => { setText(''); input.current?.focus() }}><XIcon size={16} /></button>}
       </div>

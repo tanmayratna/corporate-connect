@@ -5,6 +5,8 @@ import { CLOCK_SHIFT } from '../auth/format'
 import { TODAY } from '../work/dates'
 import { seedCash } from '../treasury/cash'
 import type { Scene } from '../treasury/cash'
+import * as A from '../admin/store'
+import type { NewUser } from '../admin/data'
 import type { PayDraft } from '../work/types'
 
 /** Every maker and approver screen in the Figma file, by its number there. */
@@ -25,6 +27,12 @@ export const TREASURY_SCREENS: [string, string][] = [
   ['T-S1', 'Treasury home, shortfall'], ['T-R3', 'Treasury home, healthy'],
   ['T-C1', 'Cash position, healthy'], ['T-C2', 'One shortfall'], ['T-C3', 'Many shortfalls'], ['T-C4', 'Out of date'], ['T-C5', 'Frozen account'], ['T-C6', 'Loading'], ['T-C7', 'What a balance word means'],
   ['T-S2', 'Three ways to cover it'], ['T-S3', 'Plan a sweep'], ['T-S4', 'Review the sweep'], ['T-S5', 'Password and OTP'], ['T-S6', 'Waiting for Mr. Sharma'], ['T-S7', 'Mr. Sharma’s view'], ['T-S8', 'Approved, money moved'], ['T-S9', 'Sweeps and pooling'],
+]
+export const ADMIN_SCREENS: [string, string][] = [
+  ['K-R4', 'Home, Kiran'], ['K-R5', 'Home, Mr. Sharma'],
+  ['K-A1', 'Users'], ['K-A2', 'Loading'], ['K-A3', 'No match'],
+  ['K-B1', 'Add a user: person'], ['K-B2', 'Role and access'], ['K-B3', 'Limits'], ['K-B4', 'Groups and signing'], ['K-B5', 'Review'], ['K-B6', 'User ID taken'], ['K-B7', 'Mobile already used'], ['K-B8', 'Admin and maker clash'], ['K-B9', 'Password and OTP'], ['K-B10', 'Sent for approval'],
+  ['K-C1', 'Pending changes, Mr. Sharma'], ['K-C2', 'New user, before and after'], ['K-C3', 'Approve with OTP'], ['K-C4', 'Reject'], ['K-C5', 'Your own change'], ['K-C6', 'Expired'], ['K-C7', 'Turning a protection off'], ['K-C8', 'Approved'],
 ]
 export const APPROVER_SCREENS: [string, string][] = [
   ['A-Q1', 'Home, Arjun'], ['A-Q2', 'Queue of 15'], ['A-Q3', 'Row preview'], ['A-Q4', 'Flagged only'], ['A-Q5', 'No results'], ['A-Q6', '6 selected'], ['A-Q7', 'Loading'], ['A-Q8', 'All caught up'], ['A-Q9', 'Can’t load'], ['A-Q10', 'Queue, Mr. Sharma'], ['A-Q11', 'View only, Priya'],
@@ -129,6 +137,34 @@ export function openWorkScreen(id: string): string {
       case 'S5': later('submit'); return '/sweeps/new?from=surat&to=ho'
       case 'S6': return `/sweeps/${sent()}`
       case 'S7': case 'S8': case 'S9': { const id = sent(); as('RAKESH.S'); if (code === 'S7') return `/approvals/${id}`; W.approve([id], 'token'); as('PRIYA.N'); return code === 'S8' ? `/sweeps/${id}` : '/sweeps' }
+      default: return '/home'
+    }
+  }
+
+  if (area === 'K') {
+    as('KIRAN.D')
+    const draft = (step: number, patch: Partial<NewUser> = {}) => { A.setAdmin({ draft: { ...A.sampleUser(), ...patch, step } }); return '/admin/users/new' }
+    const added = () => A.submitUser(A.sampleUser(), at(11, 5))
+    switch (code) {
+      case 'R5': added(); as('RAKESH.S'); return '/home'
+      case 'A1': return '/admin/users'
+      case 'A2': W.setWork({ view: 'loading' }); return '/admin/users'
+      case 'A3': return '/admin/users?q=Neha'
+      case 'B1': return draft(1)
+      case 'B2': return draft(2)
+      case 'B3': return draft(3)
+      case 'B4': return draft(4)
+      case 'B5': return draft(5)
+      case 'B6': return draft(1, { userId: 'MEENA.P' })
+      case 'B7': return draft(1, { mobile: '98250 15563' })
+      case 'B8': return draft(2, { alsoAdmin: true })
+      case 'B9': later('submit'); return draft(5)
+      case 'B10': later('sent'); return draft(5)
+      case 'C1': added(); as('RAKESH.S'); return '/admin/changes'
+      case 'C2': case 'C3': case 'C4': case 'C8': { const id = added(); as('RAKESH.S'); if (code === 'C8') A.decide(id, true); else if (code !== 'C2') later(code === 'C3' ? 'approve' : 'reject'); return `/admin/changes/${id}` }
+      case 'C5': return `/admin/changes/${added()}`
+      case 'C6': A.setAdmin({ changes: A.admin().changes.map((c) => (c.id === 'ADM-2612-0039' ? { ...c, expires: at(14, 30) } : c)) }); return '/admin/changes/ADM-2612-0039'
+      case 'C7': as('RAKESH.S'); return '/admin/changes/ADM-2612-0043'
       default: return '/home'
     }
   }

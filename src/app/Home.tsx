@@ -4,23 +4,25 @@ import { CheckCircleIcon, PaperPlaneTiltIcon, PlusIcon, ReceiptIcon, StorefrontI
 import { Button, InlineAlert } from '../components/ui'
 import { BarCard, Hero, List, Tile } from './widgets'
 import { TreasuryHome } from '../treasury/Home'
+import { AdminHome } from '../admin/Home'
+import { changesFor } from '../admin/store'
 import { Empty, LinkButton, Loading } from '../components/parts'
 import { LoadError } from '../maker/Payments'
-import { formatTime, partOfDay } from '../auth/format'
+import { formatShortDate, formatTime, partOfDay } from '../auth/format'
 import { daysFrom, dueText, shortDay, TODAY } from '../work/dates'
 import { count, inr, inrShort, plural } from '../work/money'
 import { first } from '../work/matrix'
 import type { PersonId } from '../work/matrix'
-import { emptyTax, flagged, linkFor, problemRows, queueFor, setWork, startPayment, statusOf, useMe, useWork } from '../work/store'
+import { emptyTax, myAccounts, flagged, linkFor, problemRows, queueFor, setWork, startPayment, statusOf, useMe, useWork } from '../work/store'
 import type { Item } from '../work/types'
 
 const TOP: [string, string, number][] = [['Patel Yarns', 'Yarn supplier', 4850000], ['Gupta Machinery', 'Capital equipment', 4000000], ['Gujarat Silk Mills', 'Silk', 2310000], ['Vasant Fabrics', 'Grey cloth', 1250000], ['Kaveri Cotton Traders', 'Raw cotton', 980000]]
 
-export const kindText = (i: Item) => (i.kind === 'salary' ? `Bulk salary · ${i.file!.rows} rows` : i.kind === 'tax' ? 'Tax' : i.kind === 'payee' ? 'Payee' : i.kind === 'admin' ? 'Admin change' : i.sweep ? 'Own accounts' : i.method)
+export const kindText = (i: Item) => (i.kind === 'salary' ? `Bulk salary · ${i.file!.rows} rows` : i.kind === 'tax' ? 'Tax' : i.kind === 'payee' ? 'Payee' : i.sweep ? 'Own accounts' : i.method)
 
 export function Home() {
   const { access } = useMe()
-  return access === 'treasury' ? <TreasuryHome /> : <PaymentsHome />
+  return access === 'treasury' ? <TreasuryHome /> : access === 'admin' ? <AdminHome /> : <PaymentsHome />
 }
 function PaymentsHome() {
   const { user, me, access } = useMe(), work = useWork(), { items, files, accounts, view } = work, go = useNavigate()
@@ -35,7 +37,7 @@ function PaymentsHome() {
   else if (view === 'error') body = <section className="card"><LoadError what="your home page" /></section>
   else if (maker) {
     const toFix = files.find((f) => !f.past && problemRows(f).length > 0), bad = toFix ? problemRows(toFix).length : 0, back = items.find((i) => i.status === 'sentback' && i.maker === me)
-    const recent = [...items].filter((i) => i.kind !== 'payee' && i.kind !== 'admin' && i.maker === 'meena').sort((a, b) => b.events[0].at - a.events[0].at).slice(0, 5)
+    const recent = [...items].filter((i) => i.kind !== 'payee' && i.maker === me).sort((a, b) => b.events[0].at - a.events[0].at).slice(0, 5)
     body = <>
       {back ? <InlineAlert tone="warning" title={`${back.name} was sent back to you`} action={<Link className="btn btn--link btn--sm" to={linkFor(back)}>Open payment</Link>}>{first(back.decision!.by)}: {back.decision!.reason}{back.decision!.note ? `. “${back.decision!.note}”` : '.'}</InlineAlert>
         : toFix && <InlineAlert tone="warning" title={`${plural(bad, 'row')} in ${toFix.name} ${bad === 1 ? 'needs' : 'need'} fixing`} action={<Link className="btn btn--link btn--sm" to={`/files/${toFix.id}/fix`}>Fix rows</Link>}>Salaries are due {daysFrom(toFix.valueDate) === 1 ? 'tomorrow, ' : ''}{shortDay(toFix.valueDate)}. {toFix.stage === 'draft' ? 'The other rows are ready; send them for approval without waiting for these.' : `${toFix.sent!.length} rows went for approval; fix the rest and send them as a new file.`}</InlineAlert>}
@@ -46,7 +48,7 @@ function PaymentsHome() {
     </>
   } else {
     const flags = queue.filter((i) => i.hint && !i.hint.dismissed), hot = flags[0], dsc = queue.find((i) => i.approvals.length > 1 && i.valueDate === TODAY), soon = queue.filter((i) => i.valueDate && daysFrom(i.valueDate) === 1)
-    const salary = items.find((i) => i.kind === 'salary' && i.status === 'waiting' && i.step === 0), director = me === 'rakesh' || me === 'vikram', money = queue.filter((i) => i.amount > 0), admin = queue.filter((i) => i.kind === 'admin')
+    const salary = items.find((i) => i.kind === 'salary' && i.status === 'waiting' && i.step === 0), director = me === 'rakesh' || me === 'vikram', money = queue.filter((i) => i.amount > 0), admin = changesFor(me)
     const mine = items.filter((i) => i.approvals.some((a) => a.who === me) && i.settledAt === undefined)
     const word = director ? 'Released' : 'Approved'
     body = <>
@@ -55,19 +57,19 @@ function PaymentsHome() {
         : hot ? <InlineAlert tone="warning" title={`${plural(flags.length, 'payment')} ${flags.length === 1 ? 'was' : 'were'} flagged by the risk check`} action={<Link className="btn btn--link btn--sm" to={`/approvals/${hot.id}`}>Review payment</Link>}>{hot.name}, {inr(hot.amount)}: {hot.hint!.reasons[0]}</InlineAlert>
           : director && salary && <InlineAlert tone="info" title={`Salaries of ${inrShort(salary.amount)} are due ${daysFrom(salary.valueDate!) === 1 ? 'tomorrow, ' : ''}${shortDay(salary.valueDate!)}`} action={<Link className="btn btn--link btn--sm" to={`/approvals/${salary.id}`}>Track the file</Link>}>The salary file is with Arjun now. It comes to you next.</InlineAlert>)}
       <div className="grid-2"><Hero title={access === 'viewer' ? 'Waiting for approval' : 'Waiting for your approval'} value={inrShort(queueSum)} note={`in ${plural(queue.length, 'item')}`} foot={queue[0]?.valueDate ? `${queue[0].name}: ${dueText(queue[0].valueDate).toLowerCase()}` : queue.length ? 'No value date' : 'You’re all caught up'} to="/approvals" />
-        {admin.length > 0 ? <Hero title="Admin changes for you" value={count(admin.length)} note="from Kiran" foot="As second admin" to="/approvals?kind=admin" /> : <Hero title="Available balance" value={inrShort(available)} note="today" foot={upd} to="/accounts" />}</div>
+        {admin.length > 0 ? <Hero title="Admin changes for you" value={count(admin.length)} note="from Kiran" foot={`As second admin · oldest from ${formatShortDate(Math.min(...admin.map((c) => c.at)))}`} to="/admin/changes" /> : <Hero title="Available balance" value={inrShort(available)} note="today" foot={upd} to="/accounts" />}</div>
       {director ? <div className="grid-3"><Tile title="Usable after pending" value={inrShort(available - sum(waiting))} note={`Available ${inrShort(available)}`} /><Tile title="Collections today" value="₹18,40,000" note="42 receipts" /><Tile title="Approved by you today" value={inrShort(sum(mine))} note={plural(mine.length, 'item')} /></div>
         : <div className="grid-3"><Tile title="Due tomorrow, 1 Jan" value={inrShort(sum(soon))} note={soon.length ? plural(soon.length, 'item') : 'Nothing due'} /><Tile title="Being sent now" value={count(items.filter((i) => i.status === 'sending').length)} note="At the bank" /><Tile title="Scheduled" value={inrShort(sum(scheduled))} note={plural(scheduled.length, 'payment')} /></div>}
       {!queue.length && access === 'approver' && <section className="card"><Empty tone="success" icon={<CheckCircleIcon size={24} />} title="You’re all caught up" action={<LinkButton to="/approvals/approved">See approval history</LinkButton>}>Nothing is waiting for your approval right now.</Empty></section>}
       <Charts title={access === 'viewer' ? 'Payments sent' : `${word} by you`} unit={access === 'viewer' ? 'Payments sent' : director ? 'Payments released' : 'Items approved'} stats={director ? [['Released in December', '₹2,14,60,000'], ['Payments', '38'], ['Sent back', '1'], ['Rejected', '0']] : access === 'viewer' ? [['Sent in December', '₹3,86,40,000'], ['Payments', '214'], ['Returned', '3']] : [['Approved in December', '₹3,62,10,000'], ['Items', '182'], ['Sent back', '6'], ['Rejected', '2']]} />
-      {queue.length > 0 && <List title={access === 'viewer' ? 'Waiting for approval' : 'Waiting for your approval'} all={`View all ${queue.length}`} to="/approvals" lines={[...queue].sort((a, b) => b.amount - a.amount).slice(0, 5).map((i) => ({ id: i.id, name: i.name, note: `${kindText(i)} · ${i.kind === 'admin' ? 'requested by Kiran' : i.step ? 'approved by Arjun' : `from ${first(i.maker)}`}`, tone: flagged(i) ? 'danger' : i.valueDate && daysFrom(i.valueDate) <= 1 ? 'warning' : 'neutral', tag: flagged(i) ? (i.duplicate ? 'Possible duplicate' : 'Risk flag') : i.valueDate ? dueText(i.valueDate).replace('tomorrow, ', '') : kindText(i), amount: money.includes(i) ? inr(i.amount) : '—', to: `/approvals/${i.id}` }))} />}
+      {queue.length > 0 && <List title={access === 'viewer' ? 'Waiting for approval' : 'Waiting for your approval'} all={`View all ${queue.length}`} to="/approvals" lines={[...queue].sort((a, b) => b.amount - a.amount).slice(0, 5).map((i) => ({ id: i.id, name: i.name, note: `${kindText(i)} · ${i.step ? 'approved by Arjun' : `from ${first(i.maker)}`}`, tone: flagged(i) ? 'danger' : i.valueDate && daysFrom(i.valueDate) <= 1 ? 'warning' : 'neutral', tag: flagged(i) ? (i.duplicate ? 'Possible duplicate' : 'Risk flag') : i.valueDate ? dueText(i.valueDate).replace('tomorrow, ', '') : kindText(i), amount: money.includes(i) ? inr(i.amount) : '—', to: `/approvals/${i.id}` }))} />}
     </>
   }
   return (
     <>
       <div className="page__head"><div><p className="page__meta">Thursday, 31 December</p><h1 className="heading-3">Good {partOfDay()}, {user && first(me)}</h1></div>
         <div className="page__actions">{maker ? <Button size="md" onClick={() => { startPayment(); go('/payments/new') }}><PlusIcon size={16} />New payment</Button> : access === 'approver' && <LinkButton to="/approvals" hierarchy="primary"><CheckCircleIcon size={16} />Review approvals</LinkButton>}</div></div>
-      {maker && <div className="row-actions quick"><Button size="sm" hierarchy="secondary" onClick={() => { setWork({ upload: null }); go('/files/new') }}><UploadSimpleIcon size={16} />Upload salary file</Button><Button size="sm" hierarchy="secondary" onClick={() => { startPayment(); go('/payments/new') }}><StorefrontIcon size={16} />Pay a supplier</Button><Button size="sm" hierarchy="secondary" onClick={() => { setWork({ tax: emptyTax() }); go('/tax/pay') }}><ReceiptIcon size={16} />Pay GST</Button></div>}
+      {maker && <div className="row-actions quick"><Button size="sm" hierarchy="secondary" onClick={() => { setWork({ upload: null }); go('/files/new') }}><UploadSimpleIcon size={16} />Upload salary file</Button><Button size="sm" hierarchy="secondary" onClick={() => { startPayment(); go('/payments/new') }}><StorefrontIcon size={16} />Pay a supplier</Button><Button size="sm" hierarchy="secondary" onClick={() => { setWork({ tax: emptyTax(myAccounts()[0]?.id) }); go('/tax/pay') }}><ReceiptIcon size={16} />Pay GST</Button></div>}
       <nav className="linktabs" aria-label="Home sections"><Link to="/home" aria-current="page">Overview</Link>{tabs.map(([t, to]) => <Link key={to} to={to}>{t}</Link>)}</nav>
       {body}
     </>

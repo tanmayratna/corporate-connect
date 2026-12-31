@@ -27,6 +27,9 @@ import { Decided, Queue } from './approver/Queue'
 import { ApprovalDetail } from './approver/Detail'
 import { CashPosition, ShortfallPage } from './treasury/CashPosition'
 import { NewSweep, Sweeps } from './treasury/Sweeps'
+import { Users } from './admin/Users'
+import { AddUser } from './admin/AddUser'
+import { ChangeDetail, Changes } from './admin/Changes'
 import { DemoPanel } from './demo/DemoPanel'
 
 const demo = import.meta.env.DEV || import.meta.env.VITE_DEMO === 'true'
@@ -95,6 +98,17 @@ function App() {
           <Route path="/accounts" element={<Later title="Accounts">Balances and statements aren’t built yet.</Later>} />
           <Route path="/reports" element={<Later title="Reports">Reports aren’t built yet.</Later>} />
           <Route path="/settings" element={<Later title="Settings">Settings aren’t built yet.</Later>} />
+          <Route path="/admin/users" element={<Users />} />
+          <Route path="/admin/users/new" element={<AddUser />} />
+          <Route path="/admin/changes" element={<Changes />} />
+          <Route path="/admin/changes/:id" element={<ChangeDetail />} />
+          <Route path="/admin/groups" element={<Later title="Groups">Groups aren’t built yet.</Later>} />
+          <Route path="/admin/roles" element={<Later title="Roles and entitlements">Roles aren’t built yet.</Later>} />
+          <Route path="/admin/access" element={<Later title="Account access">Account access isn’t built yet.</Later>} />
+          <Route path="/admin/rules" element={<Later title="Approval rules">Approval rules aren’t built yet.</Later>} />
+          <Route path="/admin/who-can" element={<Later title="Who can do what">This page isn’t built yet.</Later>} />
+          <Route path="/admin/security" element={<Later title="Security settings">Security settings aren’t built yet.</Later>} />
+          <Route path="/audit" element={<Later title="Audit log">The audit log isn’t built yet.</Later>} />
           <Route path="/login-history" element={<LoginHistory />} />
         </Route>
         <Route path="*" element={<Navigate to="/sign-in" replace />} />

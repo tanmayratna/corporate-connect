@@ -10,8 +10,8 @@ export type WorkEvent = { kind: EventKind; title: string; at: number; who?: Pers
 export type Status = 'waiting' | 'sentback' | 'rejected' | 'withdrawn' | 'expired' | 'scheduled' | 'sending' | 'paid' | 'returned' | 'failed' | 'cancelled'
 export type Hint = { lead: string; reasons: string[]; basis: string; dismissed?: { by: PersonId; reason: string; at: number }; reported?: { ref: string; at: number } }
 export type Duplicate = { ref: string; day: string; note?: string }
-export type Kind = 'payment' | 'salary' | 'tax' | 'payee' | 'admin' | 'sweep'
-/** Anything that goes for approval: a payment, a salary file, a challan, a new payee, an admin change or a sweep between own accounts. */
+export type Kind = 'payment' | 'salary' | 'tax' | 'payee' | 'sweep'
+/** Anything that goes for approval: a payment, a salary file, a challan, a new payee or a sweep between own accounts. */
 export type Item = {
   id: string; kind: Kind; name: string; amount: number; maker: PersonId; status: Status
   /** 0 = checker, 1 = directors. */
