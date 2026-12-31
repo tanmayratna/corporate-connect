@@ -130,6 +130,10 @@ export class MockBank {
     return lockedAt
   }
 
+  /** Admin actions. A locked or disabled person can't sign in at all until an admin turns access back on. */
+  setAccess(userId: string, on: boolean) { const u = this.users.find((x) => x.userId === userId); if (u) u.status = on ? 'active' : 'disabled' }
+  /** A temporary password. They choose a new one at the next sign-in. */
+  resetLogin(userId: string, temp: string) { const u = this.users.find((x) => x.userId === userId); if (u) { u.password = temp; u.status = 'first-sign-in' } }
   /** A login made by the company's admins. It has no history yet. */
   addUser(user: User) { this.users.push(user); this.logs.set(user.userId, []) }
   /** Only sign-ins made in this tab count, not the sample history. */

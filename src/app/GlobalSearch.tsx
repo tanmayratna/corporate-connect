@@ -25,7 +25,7 @@ export function GlobalSearch({ access }: { access: Access }) {
   const maker = access === 'maker'
   const admin = access === 'admin' || access === 'auditor' || isAdmin(actor())
   const hits: Hit[] = q.length < 2 ? [] : [
-    ...(admin ? users().filter((u) => has(u.name, u.id)).slice(0, 5).map((u) => ({ id: u.id, group: 'Users', title: u.name, note: `${u.id} · ${roleText(u)}`, to: `/admin/users?q=${u.id}` })) : []),
+    ...(admin ? users().filter((u) => has(u.name, u.id)).slice(0, 5).map((u) => ({ id: u.id, group: 'Users', title: u.name, note: `${u.id} · ${roleText(u)}`, to: `/admin/users/${u.id}` })) : []),
     ...(access === 'admin' ? waitingChanges().filter((c) => has(c.title, c.id)).slice(0, 4).map((c) => ({ id: c.id, group: 'Pending changes', title: c.title, note: c.sub, to: `/admin/changes/${c.id}` })) : []),
     ...items.filter((i) => access !== 'admin' && access !== 'auditor' && (maker ? i.maker === actor() : true) && i.kind !== 'payee' && (has(i.name, i.id, i.invoice, i.tax?.ref) || (/^\d{3,}/.test(digits) && String(i.amount).startsWith(digits)))).slice(0, 5)
       .map((i) => ({ id: i.id, group: 'Payments', title: i.name, note: `${i.amount ? `${inr(i.amount)} · ` : ''}${statusOf(i).text}`, to: maker ? linkFor(i) : i.status === 'waiting' || i.kind !== 'payment' ? `/approvals/${i.id}` : `/payments/${i.id}` })),

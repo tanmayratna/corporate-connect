@@ -42,7 +42,7 @@ export function Users() {
           : !list.length ? <section className="card"><Empty icon={<MagnifyingGlassIcon size={24} />} title={text ? `No users match “${q.trim()}”` : 'No users match these filters'} action={<Button size="md" hierarchy="secondary" onClick={clear}>{text ? 'Clear search' : 'Clear filters'}</Button>}>Check the spelling, or search by user ID or mobile number. Disabled users show under the Disabled tab.</Empty></section>
             : <DataTable label="Users" className="grid-wrap--box" columns={[{ name: 'Name', width: '27%' }, { name: 'Role', width: '22%' }, { name: 'Accounts', width: '13%' }, { name: 'Last sign-in', width: '16%' }, { name: 'Status' }]}>
               <tbody>{list.map((u) => { const [tone, word] = USER_STATUS[u.status], c = waitingOn(u.id); return (
-                <tr key={u.id}><Cell><UserLink u={u} you={PEOPLE[me].userId === u.id} /></Cell><Cell label="Role">{roleText(u)}</Cell><Cell label="Accounts">{accountsText(u)}</Cell><Cell label="Last sign-in">{u.lastSignIn ? stamp(u.lastSignIn) : 'Not signed in yet'}</Cell>
+                <tr key={u.id}><Cell><Link className="grid__link" to={`/admin/users/${u.id}`}><UserLink u={u} you={PEOPLE[me].userId === u.id} /></Link></Cell><Cell label="Role">{roleText(u)}</Cell><Cell label="Accounts">{accountsText(u)}</Cell><Cell label="Last sign-in">{u.lastSignIn ? stamp(u.lastSignIn) : 'Not signed in yet'}</Cell>
                   <Cell label="Status"><span className="badges"><Badge tone={tone}>{word}</Badge>{c?.badge && !readOnly && <Link to={`/admin/changes/${c.id}`}><Badge tone="warning">{c.badge}</Badge></Link>}</span></Cell></tr>) })}</tbody>
             </DataTable>}
       </div>

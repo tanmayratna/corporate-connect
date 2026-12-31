@@ -10,7 +10,7 @@ import { formatShortDate, formatTime } from '../auth/format'
 import { shortDay, TODAY, daysFrom, addDays } from '../work/dates'
 import { inr, inrShort, plural } from '../work/money'
 import { csvCell } from '../work/salary'
-import { first } from '../work/matrix'
+import { DIRECTORS, first } from '../work/matrix'
 import type { PersonId } from '../work/matrix'
 import { debit, flagged, itemRule, needsDsc, queueFor, reject, statusOf, toast, useMe, useWork } from '../work/store'
 import type { ApproveOutcome } from '../work/store'
@@ -35,7 +35,7 @@ export function Queue() {
   const filtered = !!(q || flag || amount || maker), clear = () => { setQ(''); setFlag(''); setAmount(''); setMaker('') }
   // A filter only hides rows, so anything ticked earlier but now out of view is dropped: nobody signs what they can't see.
   const chosen = list.filter((i) => picked.includes(i.id) && !flagged(i)), free = list.filter((i) => !flagged(i)), left = all.filter(flagged), allOn = free.length > 0 && chosen.length === free.length
-  const n = (k: Kind) => all.filter((i) => i.kind === k).length, director = me !== 'arjun' && !viewer
+  const n = (k: Kind) => all.filter((i) => i.kind === k).length, director = DIRECTORS.includes(me)
   const tabs: ['all' | Kind, string, number][] = [['all', 'All', all.length], ['payment', 'Payments', n('payment')], ['salary', 'Salary files', n('salary')], ...(director ? [...(n('sweep') ? [['sweep', 'Sweeps', n('sweep')]] : [])] : [['tax', 'Tax', n('tax')], ['payee', 'Payees', n('payee')]]) as ['all' | Kind, string, number][]]
   const cols = viewer ? 6 : 7
   const exportCsv = () => download('waiting-for-me.csv', [['Item', 'Reference', 'Due', 'Amount', 'Flag'], ...list.map((i) => [i.name, i.id, i.valueDate ?? '', String(i.amount), flagOf(i, me)?.[1] ?? ''])].map((r) => r.map(csvCell).join(',')).join('\r\n'))

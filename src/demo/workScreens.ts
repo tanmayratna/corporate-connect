@@ -6,6 +6,7 @@ import { TODAY } from '../work/dates'
 import { seedCash } from '../treasury/cash'
 import type { Scene } from '../treasury/cash'
 import * as A from '../admin/store'
+import * as X from '../admin/actions'
 import type { NewUser } from '../admin/data'
 import type { PayDraft } from '../work/types'
 
@@ -33,6 +34,13 @@ export const ADMIN_SCREENS: [string, string][] = [
   ['K-A1', 'Users'], ['K-A2', 'Loading'], ['K-A3', 'No match'],
   ['K-B1', 'Add a user: person'], ['K-B2', 'Role and access'], ['K-B3', 'Limits'], ['K-B4', 'Groups and signing'], ['K-B5', 'Review'], ['K-B6', 'User ID taken'], ['K-B7', 'Mobile already used'], ['K-B8', 'Admin and maker clash'], ['K-B9', 'Password and OTP'], ['K-B10', 'Sent for approval'],
   ['K-C1', 'Pending changes, Mr. Sharma'], ['K-C2', 'New user, before and after'], ['K-C3', 'Approve with OTP'], ['K-C4', 'Reject'], ['K-C5', 'Your own change'], ['K-C6', 'Expired'], ['K-C7', 'Turning a protection off'], ['K-C8', 'Approved'],
+  ['K-D1', 'Approval rules'], ['K-D2', 'Rule 4, edit'], ['K-D3', 'Bands overlap'], ['K-D4', 'Not enough directors'], ['K-D5', 'Below the board resolution'], ['K-D7', 'Send the rule'],
+  ['K-D6', 'Rule sent'], ['K-E1', 'Groups'], ['K-E2', 'Directors'], ['K-E3', 'Where a group is used'], ['K-E4', 'Last member'], ['K-E5', 'Remove a member'],
+  ['K-F1', 'User locked'], ['K-F2', 'Lock now'], ['K-F3', 'Unlock requested'], ['K-F4', 'Disable'], ['K-F5', 'Transaction password locked'], ['K-F6', 'Disabled director'],
+  ['K-F7', 'Ask to unlock'], ['K-F8', 'Reset transaction password'], ['K-F9', 'Enable again'], ['K-G1', 'Roles'], ['K-G2', 'Auditor role'], ['K-G3', 'Admin and payments clash'],
+  ['K-G8', 'Send the role'], ['K-G4', 'Account access'], ['K-G9', 'Send access changes'], ['K-G5', 'Security settings'], ['K-G6', 'Turn off password and OTP'], ['K-G7', 'Setting waiting'],
+  ['K-H1', 'Who can: by function'], ['K-H2', 'Who can: by person'], ['K-H3', 'Export for auditors'], ['K-H4', 'Nobody can'], ['K-L1', 'Audit log, November'], ['K-L2', 'Audit record'],
+  ['K-L3', 'Loading'], ['K-L4', 'No events'], ['K-L5', 'Export events'], ['K-L6', 'Downloads'], ['K-A4', 'Anil, read-only'], ['K-A5', 'Home, Anil'],
 ]
 export const APPROVER_SCREENS: [string, string][] = [
   ['A-Q1', 'Home, Arjun'], ['A-Q2', 'Queue of 15'], ['A-Q3', 'Row preview'], ['A-Q4', 'Flagged only'], ['A-Q5', 'No results'], ['A-Q6', '6 selected'], ['A-Q7', 'Loading'], ['A-Q8', 'All caught up'], ['A-Q9', 'Can’t load'], ['A-Q10', 'Queue, Mr. Sharma'], ['A-Q11', 'View only, Priya'],
@@ -144,6 +152,8 @@ export function openWorkScreen(id: string): string {
   if (area === 'K') {
     as('KIRAN.D')
     const draft = (step: number, patch: Partial<NewUser> = {}) => { A.setAdmin({ draft: { ...A.sampleUser(), ...patch, step } }); return '/admin/users/new' }
+    const drop = (id: string) => A.setAdmin({ changes: A.admin().changes.filter((c) => c.id !== id) })
+    const enable = (id: string) => { drop('ADM-2612-0045'); A.setAdmin({ users: A.admin().users.map((u) => (u.id === id ? { ...u, status: 'active' as const, since: undefined, why: undefined } : u)) }) }
     const added = () => A.submitUser(A.sampleUser(), at(11, 5))
     switch (code) {
       case 'R5': added(); as('RAKESH.S'); return '/home'
@@ -165,6 +175,42 @@ export function openWorkScreen(id: string): string {
       case 'C5': return `/admin/changes/${added()}`
       case 'C6': A.setAdmin({ changes: A.admin().changes.map((c) => (c.id === 'ADM-2612-0039' ? { ...c, expires: at(14, 30) } : c)) }); return '/admin/changes/ADM-2612-0039'
       case 'C7': as('RAKESH.S'); return '/admin/changes/ADM-2612-0043'
+      case 'D1': return '/admin/rules'
+      case 'D2': return '/admin/rules/4'
+      case 'D3': later('rule:20,00,000.01'); return '/admin/rules/4'
+      case 'D4': later('rule:|3'); return '/admin/rules/4'
+      case 'D5': later('rule:|1'); return '/admin/rules/4'
+      case 'D6': case 'D7': enable('VIKRAM.S'); later('rule:|3|ask'); return '/admin/rules/4'
+      case 'E1': return '/admin/groups'
+      case 'E2': return '/admin/groups/directors'
+      case 'E3': later('used'); return '/admin/groups/directors'
+      case 'E4': later('remove:PRIYA.N'); return '/admin/groups/treasury'
+      case 'E5': later('remove:VIKRAM.S'); return '/admin/groups/directors'
+      case 'F1': case 'F7': drop('ADM-2612-0045'); if (code === 'F7') later('unlock'); return '/admin/users/VIKRAM.S'
+      case 'F2': later('lock'); return '/admin/users/DEEPAK.I'
+      case 'F3': return '/admin/users/VIKRAM.S'
+      case 'F4': later('disable'); return '/admin/users/DEEPAK.I'
+      case 'F5': case 'F8': W.setWork({ submitLocks: { ...W.getWork().submitLocks, 'MEENA.P': Date.now() + 1_500_000 } }); if (code === 'F8') later('txn'); return '/admin/users/MEENA.P'
+      case 'F6': case 'F9': drop('ADM-2612-0045'); { const id = X.proposeDisable(A.userOf('VIKRAM.S')!); as('RAKESH.S'); A.decide(id, true); as('KIRAN.D') } if (code === 'F9') later('enable'); return '/admin/users/VIKRAM.S'
+      case 'G1': return '/admin/roles'
+      case 'G2': return '/admin/roles/auditor'
+      case 'G3': later('clash'); return '/admin/roles/new?from=admin'
+      case 'G8': later('role-send'); return '/admin/roles/auditor'
+      case 'G4': later('access'); return '/admin/access'
+      case 'G9': later('access-send'); return '/admin/access'
+      case 'G5': case 'G6': drop('ADM-2612-0043'); if (code === 'G6') later('step-off'); return '/admin/security'
+      case 'G7': return '/admin/security'
+      case 'H1': return '/admin/who-can'
+      case 'H2': return '/admin/who-can?by=person&u=ARJUN.M'
+      case 'H3': later('export'); return '/admin/who-can'
+      case 'H4': return '/admin/who-can?f=start-eefc'
+      case 'L1': case 'L5': if (code === 'L5') later('export'); return '/audit?month=2026-11&action=approve&amount=2500000'
+      case 'L2': return '/audit/AUD-2811261612-77812'
+      case 'L3': W.setWork({ view: 'loading' }); return '/audit'
+      case 'L4': return '/audit?q=Zenith&month=2026-11'
+      case 'L6': return '/audit?tab=downloads'
+      case 'A4': as('ANIL.K'); return '/admin/users'
+      case 'A5': as('ANIL.K'); return '/home'
       default: return '/home'
     }
   }

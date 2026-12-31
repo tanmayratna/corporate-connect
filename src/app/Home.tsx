@@ -4,7 +4,7 @@ import { CheckCircleIcon, PaperPlaneTiltIcon, PlusIcon, ReceiptIcon, StorefrontI
 import { Button, InlineAlert } from '../components/ui'
 import { BarCard, Hero, List, Tile } from './widgets'
 import { TreasuryHome } from '../treasury/Home'
-import { AdminHome } from '../admin/Home'
+import { AdminHome, AuditorHome } from '../admin/Home'
 import { changesFor } from '../admin/store'
 import { Empty, LinkButton, Loading } from '../components/parts'
 import { LoadError } from '../maker/Payments'
@@ -22,7 +22,7 @@ export const kindText = (i: Item) => (i.kind === 'salary' ? `Bulk salary · ${i.
 
 export function Home() {
   const { access } = useMe()
-  return access === 'treasury' ? <TreasuryHome /> : access === 'admin' ? <AdminHome /> : <PaymentsHome />
+  return access === 'treasury' ? <TreasuryHome /> : access === 'admin' ? <AdminHome /> : access === 'auditor' ? <AuditorHome /> : <PaymentsHome />
 }
 function PaymentsHome() {
   const { user, me, access } = useMe(), work = useWork(), { items, files, accounts, view } = work, go = useNavigate()

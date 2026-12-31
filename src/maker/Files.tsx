@@ -217,11 +217,12 @@ export function PayLater() {
 
 /* ---- Step 3: review ---- */
 export function ReviewFile() {
-  const f = useFile(), { items, open } = useWork(), go = useNavigate()
+  const f = useFile(), { items, open, admin: { settings } } = useWork(), go = useNavigate()
   const [ask, setAsk] = useState(open === 'submit'), [remind, setRemind] = useState(true)
   if (!f) return <Missing what="file" to="/files" />
   if (f.stage === 'submitted') return <Navigate to={`/files/${f.id}`} replace />
   const ready = readyRows(f), bad = problemRows(f), total = sumRows(ready), old = replacedBy(f), from = account(f.account)
+  const strict = bad.length > 0 && settings.badRows.startsWith('Fix every row')
   const waiting = items.filter((i) => (i.status === 'waiting') && i.account === f.account && i.id !== old?.id).reduce((n, i) => n + i.amount, 0)
   const after = from.balance - waiting - total, short = after < 0, soon = daysFrom(f.valueDate), warnings = ready.filter((r) => checked(f).warnings.has(r.row)).length
   if (!ready.length) return <Navigate to={`/files/${f.id}/fix`} replace />
@@ -231,6 +232,7 @@ export function ReviewFile() {
     <>
       <PageHead crumbs={crumbs(f.id)} title="Review and submit" meta={f.linkedTo ? `${f.name}  ·  linked to ${f.linkedTo}` : f.name} />
       <StepLayout steps={STEPS} step={3}>
+        {strict && <InlineAlert tone="danger" title="Fix every row before you submit">Your admins turned off sending part of a file. {plural(bad.length, 'row')} still {bad.length === 1 ? 'needs' : 'need'} fixing.</InlineAlert>}
         {short && <InlineAlert tone="warning" title="Not enough balance for this file">{accountText(f.account).replace('  ', ' ')} will be short by {inr(-after)} once the payments already waiting are approved. You can still submit, but Arjun can’t approve until the balance is topped up.</InlineAlert>}
         {!short && soon <= 1 && !f.linkedTo && <InlineAlert tone="warning" title={soon <= 0 ? 'Salaries are due today' : `Salaries are due tomorrow, ${shortDay(f.valueDate)}`} action={<Checkbox checked={remind} onChange={setRemind}>Remind them when I submit</Checkbox>}>{ruleFor(total).no === 2 ? 'Arjun needs' : `${pathText(total).replace(', then', ' and')} need`} to approve today so {plural(ready.length, 'person', 'people')} are paid on {shortDay(f.valueDate)}. They’ll see the due date on their list.</InlineAlert>}
         <section className="card">
@@ -240,9 +242,9 @@ export function ReviewFile() {
             ['Duplicate file', <Badge key="d" tone="success" dot>No match</Badge>], ['Balance', <Badge key="b" tone={short ? 'danger' : 'success'} dot>{short ? 'Short' : 'Enough'}</Badge>], ['Warnings', <Badge key="w" tone="neutral" dot>{warnings} noted</Badge>]]} />
           {old && <InlineAlert tone="info" title={`This replaces ${old.id}`}>You sent an earlier version of {f.name} on {formatShortDate(old.submittedAt)}, and nobody has approved it yet. Submitting this one withdraws it, so salaries aren’t paid twice.</InlineAlert>}
         </section>
-        <div className="stepper__wide"><ApprovalPath item={item} me={actor()} draft /><div className="page__foot"><p>{confirmText()}</p><div className="row-actions"><LinkButton size="lg" to={`/files/${f.id}/fix`}>Back to rows</LinkButton><Button onClick={() => setAsk(true)}>Submit for approval</Button></div></div></div>
+        <div className="stepper__wide"><ApprovalPath item={item} me={actor()} draft /><div className="page__foot"><p>{confirmText()}</p><div className="row-actions"><LinkButton size="lg" to={`/files/${f.id}/fix`}>Back to rows</LinkButton><Button disabled={strict} onClick={() => setAsk(true)}>Submit for approval</Button></div></div></div>
       </StepLayout>
-      {ask && <SubmitModal title={`Submit ${inr(total)} for approval?`} sub={`${f.name}  ·  ${plural(ready.length, 'row')}`} saved="Your file is saved as a draft." rows={[['Goes to', pathText(total)], ['Pays salaries', `On ${fullDay(f.valueDate)}`]]} onClose={() => { setAsk(false); if (submitLock() > Date.now()) go('/files') }} onOk={() => { submitFile(f.id, remind); go(`/files/${f.id}/submitted`) }} />}
+      {ask && !strict && <SubmitModal title={`Submit ${inr(total)} for approval?`} sub={`${f.name}  ·  ${plural(ready.length, 'row')}`} saved="Your file is saved as a draft." rows={[['Goes to', pathText(total)], ['Pays salaries', `On ${fullDay(f.valueDate)}`]]} onClose={() => { setAsk(false); if (submitLock() > Date.now()) go('/files') }} onOk={() => { submitFile(f.id, remind); go(`/files/${f.id}/submitted`) }} />}
     </>
   )
 }

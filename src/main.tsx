@@ -30,6 +30,14 @@ import { NewSweep, Sweeps } from './treasury/Sweeps'
 import { Users } from './admin/Users'
 import { AddUser } from './admin/AddUser'
 import { ChangeDetail, Changes } from './admin/Changes'
+import { UserPage } from './admin/UserPage'
+import { GroupPage, Groups } from './admin/Groups'
+import { RolePage, Roles } from './admin/Roles'
+import { AccountAccess } from './admin/Access'
+import { RulePage, Rules } from './admin/Rules'
+import { WhoCan } from './admin/WhoCan'
+import { Security } from './admin/Security'
+import { Audit, AuditRecord } from './admin/Audit'
 import { DemoPanel } from './demo/DemoPanel'
 
 const demo = import.meta.env.DEV || import.meta.env.VITE_DEMO === 'true'
@@ -102,13 +110,18 @@ function App() {
           <Route path="/admin/users/new" element={<AddUser />} />
           <Route path="/admin/changes" element={<Changes />} />
           <Route path="/admin/changes/:id" element={<ChangeDetail />} />
-          <Route path="/admin/groups" element={<Later title="Groups">Groups aren’t built yet.</Later>} />
-          <Route path="/admin/roles" element={<Later title="Roles and entitlements">Roles aren’t built yet.</Later>} />
-          <Route path="/admin/access" element={<Later title="Account access">Account access isn’t built yet.</Later>} />
-          <Route path="/admin/rules" element={<Later title="Approval rules">Approval rules aren’t built yet.</Later>} />
-          <Route path="/admin/who-can" element={<Later title="Who can do what">This page isn’t built yet.</Later>} />
-          <Route path="/admin/security" element={<Later title="Security settings">Security settings aren’t built yet.</Later>} />
-          <Route path="/audit" element={<Later title="Audit log">The audit log isn’t built yet.</Later>} />
+          <Route path="/admin/users/:id" element={<UserPage />} />
+          <Route path="/admin/groups" element={<Groups />} />
+          <Route path="/admin/groups/:id" element={<GroupPage />} />
+          <Route path="/admin/roles" element={<Roles />} />
+          <Route path="/admin/roles/:id" element={<RolePage />} />
+          <Route path="/admin/access" element={<AccountAccess />} />
+          <Route path="/admin/rules" element={<Rules />} />
+          <Route path="/admin/rules/:no" element={<RulePage />} />
+          <Route path="/admin/who-can" element={<WhoCan />} />
+          <Route path="/admin/security" element={<Security />} />
+          <Route path="/audit" element={<Audit />} />
+          <Route path="/audit/:id" element={<AuditRecord />} />
           <Route path="/login-history" element={<LoginHistory />} />
         </Route>
         <Route path="*" element={<Navigate to="/sign-in" replace />} />

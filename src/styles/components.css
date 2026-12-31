@@ -47,6 +47,10 @@
 .check__control input:focus-visible { outline: 2px solid var(--color-border-focus); outline-offset: 2px; }
 .check__control svg { position: absolute; inset: 4px; color: #fff; pointer-events: none; opacity: 0; }
 .check__control input:checked + svg { opacity: 1; }
+.check__control input:indeterminate { border-color: var(--color-bg-brand); background: var(--color-bg-brand) linear-gradient(#fff, #fff) center / 10px 2px no-repeat; }
+.check__control input:disabled { border-color: var(--color-border-default); background-color: var(--color-bg-surface-secondary); cursor: not-allowed; }
+.check__control input:disabled:is(:checked, :indeterminate) { border-color: var(--color-icon-secondary); background-color: var(--color-icon-secondary); }
+.check__control.is-bad input:is(:checked, :indeterminate) { border-color: var(--color-status-danger-icon); background-color: var(--color-status-danger-icon); }
 
 /* One-time code: one real input laid over six drawn boxes */
 .otp { display: flex; flex-direction: column; gap: var(--space-2); }

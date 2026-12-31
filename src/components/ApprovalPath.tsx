@@ -1,8 +1,8 @@
 import type { ReactNode } from 'react'
 import { formatTime, formatShortDate } from '../auth/format'
 import { shortDay, TODAY } from '../work/dates'
-import { DIRECTORS, first, initials, PEOPLE } from '../work/matrix'
-import type { PersonId } from '../work/matrix'
+import { first, initials, PEOPLE } from '../work/matrix'
+import type { PersonId, Rule } from '../work/matrix'
 import { itemRule } from '../work/store'
 import type { Item } from '../work/types'
 
@@ -11,8 +11,8 @@ type Node = { who: string; role: string; tag?: string; state: State; status: str
 const when = (ts: number) => { const d = formatShortDate(ts); return d === shortDay(TODAY) ? formatTime(ts) : `${d}, ${formatTime(ts)}` }
 
 /** What each person on the path sees. `draft` is a payment that hasn't been submitted yet. */
-function build(item: Item, me: PersonId | null, draft: boolean) {
-  const rule = itemRule(item), directors = rule.steps[1]?.who ?? []
+function build(item: Item, me: PersonId | null, draft: boolean, rule: Rule) {
+  const directors = rule.steps[1]?.who ?? []
   const group = directors.length > 1
   const over = ['withdrawn', 'expired', 'cancelled'].includes(item.status)
   const checkerApproval = item.approvals.find((a) => a.step === 0)
@@ -49,7 +49,7 @@ function build(item: Item, me: PersonId | null, draft: boolean) {
     if (item.valueDate && item.valueDate > TODAY && (draft || item.status !== 'sentback')) return { state: 'next', status: 'Next', when: `On ${shortDay(item.valueDate)}` }
     return { state: 'next', status: 'Next', when: group ? `When ${rule.steps[1].need} approve` : 'After approval' }
   })() }
-  return { maker, checker: person(checkerId, 0, 'Step 1'), single: directors.length === 1 ? person(directors[0], 1, 'Step 2') : null, group: group ? DIRECTORS.map((p) => person(p, 1)) : null, need: rule.steps[1]?.need ?? 0, got: item.approvals.filter((a) => a.step === 1).length, bank, asked: draft || item.step === 0 }
+  return { maker, checker: person(checkerId, 0, 'Step 1'), single: directors.length === 1 ? person(directors[0], 1, 'Step 2') : null, group: group ? directors.map((p) => person(p, 1)) : null, need: rule.steps[1]?.need ?? 0, got: item.approvals.filter((a) => a.step === 1).length, bank, asked: draft || item.step === 0 }
 }
 
 const Box = ({ n, row }: { n: Node; row?: boolean }) => (
@@ -60,10 +60,10 @@ const Box = ({ n, row }: { n: Node; row?: boolean }) => (
 )
 const Line = ({ on }: { on?: boolean }) => <span className={`path__line${on ? ' is-on' : ''}`} aria-hidden="true" />
 
-export function ApprovalPath({ item, me, draft, title = 'Who approves', rule, children }: { item: Item; me: PersonId | null; draft?: boolean; title?: string; rule?: string; children?: ReactNode }) {
-  const p = build(item, me, !!draft)
+export function ApprovalPath({ item, me, draft, title = 'Who approves', rule, preview, children }: { preview?: Rule; item: Item; me: PersonId | null; draft?: boolean; title?: string; rule?: string; children?: ReactNode }) {
+  const p = build(item, me, !!draft, preview ?? itemRule(item))
   const curve = (to: number) => `M0 90 C 14 90, 14 ${to}, 28 ${to}`
-  const ys = [26, 86, 146].map((y) => y + 4)
+  const ys = p.group?.length === 2 ? [60, 120] : [30, 90, 150]
   return (
     <section className="card card--roomy">
       <div><h2>{title}</h2><p>{rule ?? itemRule(item).text}</p></div>
@@ -74,7 +74,7 @@ export function ApprovalPath({ item, me, draft, title = 'Who approves', rule, ch
           <svg className="path__fan" width="28" height="180" viewBox="0 0 28 180" aria-hidden="true">{p.group.map((g, i) => <path key={g.who} d={curve(ys[i])} className={g.state === 'done' ? 'is-done' : g.state === 'now' ? 'is-now' : ''} />)}</svg>
           <div className="path__group"><p>{p.asked ? 'Step 2 · asked at the same time' : 'Asked at the same time'}</p>{p.group.map((g) => <Box key={g.who} n={g} row />)}</div>
           <svg className="path__fan path__fan--end" width="28" height="180" viewBox="0 0 28 180" aria-hidden="true">{p.group.map((g, i) => <path key={g.who} d={curve(ys[i])} className={g.state === 'done' ? 'is-done' : ''} />)}</svg>
-          <div className="path__ring"><svg width="44" height="44" viewBox="0 0 44 44" aria-hidden="true"><circle cx="22" cy="22" r="18" /><circle cx="22" cy="22" r="18" className="is-on" pathLength={p.need} strokeDasharray={`${Math.min(p.got, p.need)} ${p.need}`} /></svg><b>{p.got}/{p.need}</b><small>{p.need === 3 ? 'All 3' : `Any ${p.need} of 3`}</small></div>
+          <div className="path__ring"><svg width="44" height="44" viewBox="0 0 44 44" aria-hidden="true"><circle cx="22" cy="22" r="18" /><circle cx="22" cy="22" r="18" className="is-on" pathLength={p.need} strokeDasharray={`${Math.min(p.got, p.need)} ${p.need}`} /></svg><b>{p.got}/{p.need}</b><small>{p.need === p.group.length ? (p.need === 2 ? 'Both' : `All ${p.need}`) : `Any ${p.need} of ${p.group.length}`}</small></div>
         </>}
         <Line on={p.bank.state === 'done' || p.bank.state === 'now'} /><Box n={p.bank} />
       </div></div>

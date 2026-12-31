@@ -8,9 +8,9 @@ import { EXPIRED_CPIN, resetWork, runBank, startUpload, useWork } from '../work/
 import { admin, sampleUser, setAdmin, TEMP_PASSWORD } from '../admin/store'
 import './demo.css'
 
-const PEOPLE = [['MEENA.P', 'Meena, maker'], ['ARJUN.M', 'Arjun, checker'], ['RAKESH.S', 'Mr. Sharma, director'], ['VIKRAM.S', 'Vikram, director'], ['PRIYA.N', 'Priya, treasury'], ['KIRAN.D', 'Kiran, admin']]
+const PEOPLE = [['MEENA.P', 'Meena, maker'], ['ARJUN.M', 'Arjun, checker'], ['RAKESH.S', 'Mr. Sharma, director'], ['VIKRAM.S', 'Vikram, director'], ['PRIYA.N', 'Priya, treasury'], ['KIRAN.D', 'Kiran, admin'], ['ANIL.K', 'Anil, auditor']]
 const SAMPLE = bank.users.length
-const GROUPS = [['Meena: payments, salary files, challans, beneficiaries', MAKER_SCREENS], ['Approvals: Arjun and Mr. Sharma', APPROVER_SCREENS], ['Priya: cash position and sweeps', TREASURY_SCREENS], ['Kiran: users, rules and pending changes', ADMIN_SCREENS], ['Sign-in', SCREENS]] as const
+const GROUPS = [['Meena: payments, salary files, challans, beneficiaries', MAKER_SCREENS], ['Approvals: Arjun and Mr. Sharma', APPROVER_SCREENS], ['Priya: cash position and sweeps', TREASURY_SCREENS], ['Kiran: users, rules, settings and the audit log', ADMIN_SCREENS], ['Sign-in', SCREENS]] as const
 
 /** Review tool, not part of the product. Hidden unless VITE_DEMO=true or running `npm run dev`. */
 export function DemoPanel() {

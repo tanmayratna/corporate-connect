@@ -33,15 +33,18 @@ npm run build:preview  # clickable demo for a static host, in dist-preview/
 | 02 Approver: soft token and DSC | S | `src/approver/SignFlow.tsx` |
 | 03 Treasury: home, cash position, shortfall, one-off sweep | S, C | `src/treasury/` |
 | 04 Admin: home, users, add a user, pending changes | R4, A–C | `src/admin/` |
+| 04 Admin: approval rules, groups, user page | D–F | `src/admin/Rules.tsx`, `Groups.tsx`, `UserPage.tsx` |
+| 04 Admin: roles, account access, security settings, who can do what | G, H | `src/admin/Roles.tsx`, `Access.tsx`, `Security.tsx`, `WhoCan.tsx` |
+| Audit log and downloads | L | `src/admin/Audit.tsx`, `audit.ts` |
 
-Not built yet: Accounts, Collections, Trade finance, Cash credit, Reports, Settings, and the admin pages for groups, roles, account access, approval rules, security settings and the audit log.
+Not built yet: Accounts, Collections, Trade finance, Cash credit, Reports and Settings. In the admin pages, Add rule, New group and changing a person's limits aren't designed yet, and one-time payees and approval reminders can be switched but have no maker screens behind them.
 
 ## Try a whole journey
 
 Open **Demo**, choose **Continue as Meena**, and send a payment (any transaction password and any 6-digit code).
 Then **Continue as Arjun**, approve it (any 6-digit code), and use **Run the bank's next batch** to see it paid. Everything stays in memory until you reload.
 
-To sign in by hand, only the User ID matters: `MEENA.P` maker, `ARJUN.M` checker, `RAKESH.S` and `VIKRAM.S` directors, `PRIYA.N` treasury (first sign-in), `KIRAN.D` admin. People Kiran adds can sign in once Mr. Sharma approves them. The older `RSHARMA`, `VSHAH` and `PRIYA.S` still work.
+To sign in by hand, only the User ID matters: `MEENA.P` maker, `ARJUN.M` checker, `RAKESH.S` and `VIKRAM.S` directors, `PRIYA.N` treasury (first sign-in), `KIRAN.D` admin, `ANIL.K` auditor (read-only). People Kiran adds can sign in once Mr. Sharma approves them. The older `RSHARMA`, `VSHAH` and `PRIYA.S` still work.
 Turn on **Check passwords and codes** in the Demo panel to try the wrong-password, wrong-code and lockout screens. The production build always checks them.
 
 The sample bank always starts at 2:41 pm on 31 December 2026, so due dates match the designs.

@@ -1,5 +1,5 @@
 import { at, TODAY } from '../work/dates'
-import { bandsAt, setBand } from '../work/matrix'
+import { bandsAt, setApprover, setBands } from '../work/matrix'
 import type { PersonId } from '../work/matrix'
 
 export type AccountKey = 'main' | 'salary' | 'coll' | 'fd' | 'eefc'
@@ -33,7 +33,15 @@ export type Change = {
   decided?: { by: PersonId; at: number; reason?: string; note?: string; audit: string }
   run?: (a: Admin) => Partial<Admin>; undo?: (a: Admin) => Partial<Admin>; after?: () => void
 }
-export type Admin = { users: AdminUser[]; groups: Group[]; settings: Settings; changes: Change[]; seq: number; draft?: NewUser & { step: number } }
+export type Right = 'view' | 'create' | 'approve' | 'release'
+export type AreaId = 'balances' | 'statements' | 'payments' | 'payees' | 'admin'
+export type Rights = Record<AreaId, Right[]>
+export type Role = { id: string; name: string; based: string; about: string; template: boolean; transact: string; rights: Rights; status: 'template' | 'active'; lastChanged?: string }
+/** A file in the audit log's Downloads. `csv` is what the Download button saves. */
+export type Export = { id: string; name: string; about: string; by: PersonId; at: number; until: number; ready: boolean; csv?: string }
+/** Admin events that aren't a change request: a lock, an export. */
+export type AdminEvent = { at: number; by: PersonId; action: string; object: string; about: string }
+export type Admin = { roles: Role[]; exports: Export[]; events: AdminEvent[]; users: AdminUser[]; groups: Group[]; settings: Settings; changes: Change[]; seq: number; draft?: NewUser & { step: number } }
 export type NewUser = { name: string; userId: string; email: string; mobile: string; designation: string; reportsTo: string; role: 'maker' | 'approver' | 'viewer' | 'auditor'; alsoAdmin: boolean; accounts: AccountKey[]; perPayment: string; daily: string; types: PayType[]; groups: GroupId[]; ends: string }
 
 const DAY = 86_400_000
@@ -43,6 +51,22 @@ export const patchUser = (id: string, patch: Partial<AdminUser>) => (a: Admin): 
 
 const everything = { main: 'approve', salary: 'approve', coll: 'approve', eefc: 'approve' } as const, checker = { main: 'approve', salary: 'approve', coll: 'approve', eefc: 'view' } as const, look = { main: 'view', salary: 'view', coll: 'view', eefc: 'view' } as const
 const mail = (n: string) => `${n}@sharmatextiles.in`, token = 'Soft token', step = 'Transaction password and OTP'
+
+const only = (view: AreaId[], more: Partial<Rights> = {}): Rights => { const r: Rights = { balances: [], statements: [], payments: [], payees: [], admin: [] }; view.forEach((a) => { r[a] = ['view'] }); for (const [a, x] of Object.entries(more)) r[a as AreaId] = [...r[a as AreaId], ...x]; return r }
+const seedRoles = (): Role[] => [
+  { id: 'maker', name: 'Maker', based: 'Bank template', about: 'Creates payments, salary files and beneficiaries', template: true, transact: 'Initiate only', status: 'template', rights: only(['balances', 'statements', 'payments', 'payees'], { payments: ['create'], payees: ['create'] }) },
+  { id: 'checker', name: 'Checker', based: 'Bank template', about: 'Approves the first step', template: true, transact: 'Approve only', status: 'template', rights: only(['balances', 'statements', 'payments', 'payees'], { payments: ['approve'], payees: ['approve'] }) },
+  { id: 'authorizer', name: 'Authorizer', based: 'Bank template', about: 'Approves larger payments as a director', template: true, transact: 'Approve only', status: 'template', rights: only(['balances', 'statements', 'payments', 'payees'], { payments: ['approve'], payees: ['approve'] }) },
+  { id: 'treasury', name: 'Viewer · Treasury', based: 'Bank template', about: 'Sees every account and plans sweeps', template: true, transact: 'Own accounts, if granted', status: 'template', rights: only(['balances', 'statements', 'payments']) },
+  { id: 'admin', name: 'Admin', based: 'Bank template', about: 'Manages users, roles and rules', template: true, transact: 'Never', status: 'template', rights: only(['balances', 'statements', 'payments', 'admin'], { admin: ['create', 'approve'] }) },
+  { id: 'auditor', name: 'Auditor', based: 'Viewer · Treasury', about: 'Reads everything, changes nothing', template: false, transact: 'Never', status: 'active', rights: only(['balances', 'statements', 'payments', 'payees', 'admin']), lastChanged: '18 Dec 2026' },
+]
+const seedExports = (): Export[] => [
+  { id: 'e4', name: 'Approvals above ₹25 lakh, Nov 2026', about: 'CSV · 8 events', by: 'kiran', at: t('10:05'), until: t('10:05', '2027-01-07'), ready: true },
+  { id: 'e3', name: 'Who can do what, 31 Dec 2026', about: 'CSV · by function', by: 'kiran', at: t('9:40'), until: t('9:40', '2027-01-07'), ready: true },
+  { id: 'e2', name: 'User access report, Dec 2026', about: 'CSV · 11 users', by: 'rakesh', at: t('16:18', '2026-12-29'), until: t('16:18', '2027-01-05'), ready: true },
+  { id: 'e1', name: 'Admin change log, Nov 2026', about: 'CSV · 23 changes', by: 'kiran', at: t('11:02', '2026-12-20'), until: t('11:02', '2026-12-27'), ready: true },
+]
 
 export function seedAdmin(): Admin {
   const users: AdminUser[] = [
@@ -61,7 +85,7 @@ export function seedAdmin(): Admin {
   const kiran = (c: Omit<Change, 'by' | 'expires' | 'status'>): Change => ({ ...c, by: 'kiran', status: 'waiting', expires: c.at + WEEK })
   const old = (c: Omit<Change, 'by' | 'expires' | 'plain' | 'done' | 'status'> & Pick<Change, 'status'>, when: number, audit: string, reason?: string): Change => ({ ...c, by: 'kiran', expires: c.at + WEEK, plain: c.sub, done: { title: 'This change is live', text: '' }, decided: { by: 'rakesh', at: when, audit, reason } })
   return {
-    users, seq: 47,
+    users, seq: 47, roles: seedRoles(), exports: seedExports(), events: [],
     groups: [
       { id: 'managers', name: 'Accounts Managers', about: 'Checkers for every payment', approves: true, why: 'approves the first step of every payment' },
       { id: 'directors', name: 'Directors', about: 'Second step for larger payments', approves: true, why: 'approves the second step of larger payments' },
@@ -76,14 +100,14 @@ export function seedAdmin(): Admin {
         done: { title: 'Sunita Rao’s new limit is live', text: 'They can approve up to ₹2 crore a day from now. Kiran Desai has been told.' }, run: patchUser('SUNITA.R', { approveUpTo: 20_000_000 }) }),
       kiran({ id: 'ADM-2612-0045', kind: 'unlock', title: 'Unlock · Vikram Shah', crumb: 'Vikram Shah', sub: 'Locked after 5 wrong passwords', target: 'VIKRAM.S', badge: 'Unlock waiting', at: t('11:40', '2026-12-30'),
         fields: [['Access', 'Locked', 'Active'], ['Role', 'Authorizer · Directors', 'Authorizer · Directors']], plain: 'Vikram Shah will be able to sign in and approve again, with the same role, groups and limits as before.',
-        done: { title: 'Vikram Shah is unlocked', text: 'They can sign in and approve again. Kiran Desai has been told.' }, run: patchUser('VIKRAM.S', { status: 'active', since: undefined, why: undefined }) }),
+        done: { title: 'Vikram Shah is unlocked', text: 'They can sign in and approve again. Kiran Desai has been told.' }, run: patchUser('VIKRAM.S', { status: 'active', since: undefined, why: undefined }), after: () => setApprover('vikram', true) }),
       kiran({ id: 'ADM-2612-0043', kind: 'setting', title: 'Security setting · Maker password and OTP', crumb: 'Security setting', sub: 'On submit: On → Off', target: 'stepUp', at: t('18:20', '2026-12-29'),
         fields: [['Password and OTP on submit', 'On', 'Off'], ['Applies to', 'All makers', 'All makers']], plain: '', reason: 'Makers asked for fewer steps during the salary run. Turning it back on after 7 Jan.',
         warn: { title: 'This turns a protection off for the whole company', text: 'Makers will submit payments, salary files, transfers, sweeps and challans without their transaction password and OTP. Approvers still sign as they do today.' },
         affects: [['Meena Patel', 'Maker'], ['Farhan Qureshi', 'Maker'], ['Priya Nair', 'Treasury, when starting a sweep']], done: { title: 'Password and OTP on submit is off', text: 'Makers can now submit without them. Kiran Desai has been told.' }, run: (a) => ({ settings: { ...a.settings, stepUp: false } }) }),
       kiran({ id: 'ADM-2612-0039', kind: 'rule', title: 'Approval rule 3 · ₹5 lakh to ₹25 lakh', crumb: 'Approval rule 3', sub: 'Directors step: 1 → 2 approvals', target: 'rule-3', at: t('15:00', '2026-12-24'),
         fields: [['Directors step', '1 approval', '2 approvals'], ['Applies to', 'Surat main, ₹5,00,000.01 to ₹25,00,000', 'Surat main, ₹5,00,000.01 to ₹25,00,000']], plain: 'Payments between ₹5 lakh and ₹25 lakh will need 2 of the 3 directors instead of 1, after Arjun or Deepak.',
-        done: { title: 'Rule 3 is updated', text: 'Payments created from now on need 2 directors. Payments already waiting keep the old rule.' }, after: () => setBand({ ...bandsAt().find((b) => b.no === 3)!, directors: 2 }) }),
+        done: { title: 'Rule 3 is updated', text: 'Payments created from now on need 2 directors. Payments already waiting keep the old rule.' }, after: () => setBands([{ ...bandsAt().find((b) => b.no === 3)!, directors: 2 }]) }),
       old({ id: 'ADM-2612-0036', kind: 'role', title: 'New role · Auditor', crumb: 'Auditor', sub: 'Read-only copy of Viewer · Treasury', status: 'approved', at: t('11:05', '2026-12-18'), fields: [['Role', '—', 'Auditor'], ['Can transact', '—', 'Never']] }, t('16:30', '2026-12-18'), 'AUD-1812261630-19822'),
       old({ id: 'ADM-2612-0037', kind: 'user', title: 'New user · Anil Kulkarni', crumb: 'Anil Kulkarni', sub: 'Auditor · access ends 31 Mar 2027', status: 'approved', at: t('11:30', '2026-12-18'), fields: [['Full name', '—', 'Anil Kulkarni'], ['User ID', '—', 'ANIL.K'], ['Role', '—', 'Auditor'], ['Access ends', '—', '31 Mar 2027']] }, t('16:32', '2026-12-18'), 'AUD-1812261632-19824'),
       old({ id: 'ADM-2612-0031', kind: 'limit', title: 'Limit change · Farhan Qureshi', crumb: 'Farhan Qureshi', sub: 'Limit per payment ₹5 lakh → ₹50 lakh', status: 'rejected', at: t('12:10', '2026-12-11'), fields: [['Limit per payment', '₹5,00,000', '₹50,00,000']] }, t('9:45', '2026-12-12'), 'AUD-1212260945-19377', 'Limit is too high'),
