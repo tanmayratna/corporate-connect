@@ -94,19 +94,22 @@ function Sidebar({ pinned, onPin, logo, nav, active, foot }: { pinned: boolean; 
   const wait = (ms: number, then: () => void) => { clearTimeout(timer.current); timer.current = setTimeout(then, ms) }
   const openSoon = () => { if (rail && !quiet.current) wait(OPEN_MS, () => setPeek(true)) }
   const closeSoon = () => wait(CLOSE_MS, () => { if (!side.current?.matches(':hover') && !side.current?.querySelector(':focus-visible')) { from.current = null; setPeek(false) } })
+  /** A tap, for screens without hover: a group's icon, the bank mark, the company or the space between. */
+  const show = () => { clearTimeout(timer.current); setPeek(true) }
   const leave = () => { if (!over.current) return; over.current = quiet.current = false; if (rail) clearTimeout(timer.current); else if (!pinned) closeSoon() }
+  const current = () => side.current?.querySelector<HTMLElement>('nav > [aria-current], nav .is-on, nav [data-group]:has([aria-current]) > button, nav .side__item')
   const closeNow = useCallback(() => {
     clearTimeout(timer.current)
     quiet.current = !!side.current?.matches(':hover, :focus-within')
-    // A sub-item disappears with the panel, so hand its focus to the group it belongs to.
+    // The rail hides everything but its icons, so hand focus from what disappears to the icon it belongs to.
     const at = document.activeElement
-    if (at?.closest('.side__sub') && side.current?.contains(at)) at.closest('[data-group]')?.querySelector('button')?.focus()
+    if (side.current?.contains(at) && !at?.matches('nav > *, nav [data-group] > *')) (at?.closest('[data-group]')?.querySelector('button') ?? current())?.focus()
     from.current = null
     setPeek(false)
   }, [])
   /** Closing by key also puts focus back where it was. */
   const closeByKey = () => { const back = from.current; closeNow(); if (back === document.body) (document.activeElement as HTMLElement).blur(); else back?.focus() }
-  const pin = (next: boolean) => { closeNow(); onPin(next) }
+  const pin = (next: boolean) => { if (next) { clearTimeout(timer.current); from.current = null; setPeek(false) } else closeNow(); onPin(next) }
 
   useEffect(() => () => clearTimeout(timer.current), [])
   useEffect(() => closeNow(), [pathname, closeNow])
@@ -136,16 +139,15 @@ function Sidebar({ pinned, onPin, logo, nav, active, foot }: { pinned: boolean; 
           if (e.pointerType === 'touch') return
           over.current = true
           if (!rail) clearTimeout(timer.current)
-          // The open button must not move away from under the pointer that is about to press it.
-          else if ((e.target as Element).closest('.side__pin')) clearTimeout(timer.current)
           else openSoon()
         }}
+        onClick={(e) => { if (rail && !(e.target as Element).closest('.side__item')) show() }}
         onPointerLeave={leave}
         onFocus={(e) => { if (e.target.matches(':focus-visible')) openSoon() }}
         onBlur={(e) => { if (e.currentTarget.contains(e.relatedTarget)) return; if (!e.currentTarget.matches(':hover')) quiet.current = false; if (rail) clearTimeout(timer.current); else if (!pinned) closeSoon() }}
       >
         <div className="side__logo">{logo}<button type="button" className="icon-btn side__pin" aria-label={pinned ? 'Collapse sidebar' : 'Keep sidebar open'} onClick={() => pin(!pinned)}><SidebarSimpleIcon size={16} /></button></div>
-        <FullNav nav={nav} active={active} rail={rail} onOpen={() => { clearTimeout(timer.current); setPeek(true) }} />{foot}
+        <FullNav nav={nav} active={active} rail={rail} onOpen={show} />{foot}
       </aside>
     </div>
   )

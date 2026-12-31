@@ -24,17 +24,19 @@ export function LinkButton({ to, hierarchy = 'secondary', size = 'md', children,
   return <Link to={to} onClick={onClick} className={`btn btn--${hierarchy} btn--${size}`}>{children}</Link>
 }
 
-/** Left-hand steps with the form card beside them. `step` past the last one means everything is done. */
+/** Steps as a bar above the form, in one centred column. `step` past the last one means everything is done. */
 export function StepLayout({ steps, step, children }: { steps: string[]; step: number; children: ReactNode }) {
   return (
     <div className="stepper">
-      <ol className="steps" aria-label="Steps">
-        {steps.map((name, i) => {
-          const n = i + 1, done = n < step
-          return <li key={name} className={n === step ? 'is-now' : done ? 'is-done' : ''} aria-current={n === step ? 'step' : undefined}><span className="steps__dot">{done ? <CheckIcon size={16} /> : n}</span><p>{name}{done && <span className="sr-only">, done</span>}</p></li>
-        })}
-      </ol>
-      <div className="stepper__main">{children}</div>
+      <div className="steps-wrap">
+        <ol className="steps" aria-label="Steps" style={{ gridTemplateColumns: `repeat(${steps.length}, minmax(0, 1fr))` }}>
+          {steps.map((name, i) => {
+            const n = i + 1, done = n < step
+            return <li key={name} className={n === step ? 'is-now' : done ? 'is-done' : ''} aria-current={n === step ? 'step' : undefined}><i aria-hidden="true" /><p>{done ? <CheckIcon size={14} /> : <span>{n}</span>}{name}{done && <span className="sr-only">, done</span>}</p></li>
+          })}
+        </ol>
+      </div>
+      {children}
     </div>
   )
 }

@@ -32,16 +32,19 @@ body:has(.shell) { background: var(--color-bg-canvas); }
 @keyframes side-open { from { clip-path: inset(0 200px 0 0); } to { clip-path: inset(0 -48px 0 0); } }
 @media (prefers-reduced-motion: reduce) { .side--peek { animation: none; } }
 .side--rail { width: 64px; align-items: center; overflow: visible; }
-.side--rail .side__logo > :not(.side__pin), .side--rail .side__entity, .side--rail .side__item > svg:nth-of-type(2) { display: none; }
-.side--rail .side__logo { min-height: 40px; padding: 0; }
+.side-slot:has(.side--peek)::before { content: ''; position: fixed; z-index: 19; inset: 0; background: color-mix(in srgb, var(--color-bg-overlay) 4%, transparent); pointer-events: none; }
+.side--rail .side__pin, .side--rail .side__utils, .side--rail .side__entity > div, .side--rail .side__item > svg:nth-of-type(2), .side--rail :is(.logo__word, .logo__names) { display: none; }
+.side--rail .side__logo { min-height: 32px; padding: 0; }
+.side--rail :is(.logo__lumen, .logo__tile, .logo--slot) { width: 32px; height: 32px; border-radius: 50%; }
+.side--rail .side__entity { min-height: 0; padding: 0; }
+.side--rail .side__mark { width: 32px; height: 32px; }
 .side--rail nav, .side--rail nav > div { gap: var(--space-1); }
 .side--rail .side__item { justify-content: center; width: 40px; height: 40px; padding: 0; }
 .side--rail .side__item > svg { width: 20px; height: 20px; }
 .side--rail .side__item::before { display: none; }
-.side--rail .is-on { background: var(--color-bg-surface-secondary-hover); }
-.side--rail .is-on > svg { color: var(--color-bg-brand); }
+.side--rail :is(.is-on, [aria-current]) { background: var(--color-bg-brand-subtle); }
+.side--rail :is(.is-on, [aria-current]) > svg { color: var(--color-bg-brand); }
 .side--rail .side__text { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
-.side--rail .side__utils { flex-direction: column; padding: 0; border: 0; }
 .drawer { height: 100dvh; max-height: none; margin: 0; padding: 0; border: 0; overscroll-behavior: contain; }
 .drawer::backdrop { background: color-mix(in srgb, var(--color-bg-overlay) 60%, transparent); }
 .drawer .side { width: min(300px, calc(100vw - 56px)); }

@@ -18,7 +18,6 @@ export function TreasuryHome() {
   return (
     <>
       <div className="page__head"><div><p className="page__meta">Thursday, 31 December</p><h1 className="heading-1">Good {partOfDay()}, Priya</h1></div><div className="page__actions"><LinkButton to="/sweeps/new" hierarchy="primary"><ArrowsLeftRightIcon size={16} />Plan a sweep</LinkButton></div></div>
-      <nav className="linktabs" aria-label="Home sections"><Link to="/home" aria-current="page">Overview</Link><Link to="/cash">Accounts</Link><Link to="/sweeps">Sweeps</Link><Link to="/collections">Collections</Link></nav>
       {view === 'loading' ? <section className="card"><Loading label="Loading your home page" rows={8} /></section> : view === 'error' ? <section className="card"><LoadError what="your home page" /></section> : <>
         <ShortfallAlert cash={cash} home />
         <div className="grid-2"><Hero title="Available balance" value={inrShort(t.available)} note="today" foot={holdsText(cash)} to="/cash" /><Hero title="Usable after pending" value={inrShort(t.usable)} note="after approvals" foot={`${inrShort(t.waiting)} waiting for approval · updated ${time}`} to="/cash" /></div>
