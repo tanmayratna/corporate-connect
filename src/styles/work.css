@@ -24,7 +24,7 @@
 .page__foot > :last-child { margin-left: auto; }
 .stack { display: flex; flex-direction: column; gap: var(--space-4); min-width: 0; }
 .stack > .btn { align-self: flex-start; }
-.stepper { display: grid; grid-template-columns: 320px minmax(0, 1fr); align-items: start; gap: var(--space-6) var(--space-8); }
+.stepper { display: grid; grid-template-columns: 220px minmax(0, 1fr); align-items: start; gap: var(--space-6) var(--space-8); }
 .stepper__main { display: contents; }
 .stepper__main > * { grid-column: 2; }
 .stepper > .steps { grid-row: 1 / span 6; }
@@ -33,14 +33,15 @@
 .stepper:has(.stepper__wide:nth-child(3)) > .steps { grid-row: 1 / span 2; }
 .stepper:has(.stepper__wide:nth-child(4)) > .steps { grid-row: 1 / span 3; }
 .stepper:has(.stepper__wide:nth-child(5)) > .steps { grid-row: 1 / span 4; }
-.steps { gap: 0; }
-.steps li { position: relative; display: flex; align-items: flex-start; gap: var(--space-4); min-height: 76px; }
-.steps li:last-child { min-height: 40px; }
-.steps li:not(:last-child)::after { content: ''; position: absolute; left: 15px; top: 40px; bottom: 8px; width: 2px; background: var(--color-border-subtle); }
-.steps__dot { display: grid; place-items: center; flex-shrink: 0; width: 32px; height: 32px; border-radius: 50%; background: var(--color-bg-canvas); font-weight: 500; }
-.steps .is-now .steps__dot { background: var(--neutral-900); color: #fff; }
-.steps small { display: block; font-size: 13px; line-height: 16px; color: var(--color-text-secondary); }
-.steps p { margin-top: 2px; font-size: 16px; line-height: 24px; }
+.steps { display: flex; flex-direction: column; gap: var(--space-1); }
+.steps li { position: relative; display: flex; align-items: flex-start; gap: var(--space-4); min-height: 44px; }
+.steps li:last-child { min-height: 24px; }
+.steps li:not(:last-child)::after { content: ''; position: absolute; left: 11px; top: 28px; width: 2px; height: 16px; background: var(--color-border-subtle); }
+.steps__dot { display: grid; place-items: center; flex-shrink: 0; width: 24px; height: 24px; border: 1px solid var(--color-border-default); border-radius: 50%; background: var(--color-bg-surface); font-size: 13px; line-height: 16px; font-weight: 500; color: var(--color-text-secondary); }
+.steps .is-done .steps__dot { color: var(--color-text-primary); }
+.steps .is-now .steps__dot { border-color: transparent; background: var(--neutral-900); color: #fff; }
+.steps p { padding-top: 2px; color: var(--color-text-secondary); }
+.steps .is-now p { font-weight: 500; color: var(--color-text-primary); }
 .split { display: grid; grid-template-columns: minmax(0, 2fr) minmax(280px, 1fr); align-items: start; gap: var(--space-6); }
 .split--left { grid-template-columns: minmax(280px, 1fr) minmax(0, 2fr); }
 .grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-4); }
@@ -354,11 +355,10 @@
 @media (max-width: 1100px) {
   .stepper { grid-template-columns: minmax(0, 1fr); gap: var(--space-5); }
   .stepper__main > *, .stepper__main > .stepper__wide { grid-column: 1; }
-  .stepper > .steps { grid-row: auto; flex-direction: row; flex-wrap: wrap; gap: var(--space-3) var(--space-6); padding: var(--space-4); }
+  .stepper > .steps { grid-row: auto; flex-direction: row; flex-wrap: wrap; gap: var(--space-3) var(--space-6); }
   .steps li, .steps li:last-child { min-height: 0; align-items: center; gap: var(--space-2); }
-  .steps li::after, .steps small { display: none; }
-  .steps__dot { width: 24px; height: 24px; font-size: 13px; }
-  .steps p { margin: 0; font-size: 14px; line-height: 20px; }
+  .steps li:not(:last-child)::after { display: none; }
+  .steps p { padding: 0; }
   .split, .split--left { grid-template-columns: minmax(0, 1fr); }
 }
 @media (max-width: 699px) {
@@ -378,7 +378,7 @@
   .modal__header, .modal__body, .modal__footer { padding-left: var(--space-5); padding-right: var(--space-5); }
 }
 @media (prefers-reduced-motion: reduce) { .spinner { animation-duration: 3s; } .skeleton i { animation: none; } }
-@media print { .side, .top, .page__actions, .page__foot, .toast { display: none !important; } }
+@media print { .side-slot, .top, .page__actions, .page__foot, .toast { display: none !important; } }
 
 /* Admin */
 .options--two { grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr)); }

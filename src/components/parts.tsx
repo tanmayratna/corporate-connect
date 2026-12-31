@@ -28,10 +28,10 @@ export function LinkButton({ to, hierarchy = 'secondary', size = 'md', children,
 export function StepLayout({ steps, step, children }: { steps: string[]; step: number; children: ReactNode }) {
   return (
     <div className="stepper">
-      <ol className="steps card" aria-label="Steps">
+      <ol className="steps" aria-label="Steps">
         {steps.map((name, i) => {
           const n = i + 1, done = n < step
-          return <li key={name} className={n === step ? 'is-now' : done ? 'is-done' : ''} aria-current={n === step ? 'step' : undefined}><span className="steps__dot">{done ? <CheckIcon size={16} /> : n}</span><div><small>Step {n}</small><p>{name}{done && <span className="sr-only">, done</span>}</p></div></li>
+          return <li key={name} className={n === step ? 'is-now' : done ? 'is-done' : ''} aria-current={n === step ? 'step' : undefined}><span className="steps__dot">{done ? <CheckIcon size={16} /> : n}</span><p>{name}{done && <span className="sr-only">, done</span>}</p></li>
         })}
       </ol>
       <div className="stepper__main">{children}</div>

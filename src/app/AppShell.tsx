@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, useSyncExternalStore } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import type { ReactNode } from 'react'
 import { Link, Navigate, Outlet, useLocation, useNavigate } from 'react-router'
 import { ArrowsLeftRightIcon, BankIcon, CaretDownIcon, ChartBarIcon, ChartLineUpIcon, CoinsIcon, GlobeIcon, HandCoinsIcon, CheckCircleIcon, ClockCounterClockwiseIcon, ClockIcon, GearIcon, HouseIcon, ListIcon, PaperPlaneTiltIcon, QuestionIcon, ReceiptIcon, SidebarSimpleIcon, SignOutIcon, UsersThreeIcon, ShieldCheckIcon, XIcon } from '@phosphor-icons/react'
@@ -42,8 +42,8 @@ const under = (path: string, to: string) => path === to || path.startsWith(`${to
 /** The longest menu path that contains the current page wins, so /payments/new isn't also "Payment history". */
 const activePath = (nav: NavItem[], path: string) => nav.flatMap((n) => [n.to, ...(n.sub ?? []).map((s) => s.to)]).filter((to) => under(path, to)).sort((a, b) => b.length - a.length)[0]
 
-const narrow = window.matchMedia('(max-width: 1279px)')
-const useNarrow = () => useSyncExternalStore((l) => { narrow.addEventListener('change', l); return () => narrow.removeEventListener('change', l) }, () => narrow.matches)
+const phone = window.matchMedia('(max-width: 859px)')
+const OPEN_MS = 150, CLOSE_MS = 300
 const keyFor = (userId: string) => `cc.sidebar.${userId}`
 const savedSide = (userId: string) => { try { return localStorage.getItem(keyFor(userId)) } catch { return null } }
 
@@ -58,24 +58,96 @@ function useDismiss(open: boolean, close: () => void) {
   return ref
 }
 
-function FullNav({ nav, active }: { nav: NavItem[]; active?: string }) {
+/** The rail is this same list with its names hidden, so keyboard focus stays put while the sidebar opens. */
+function FullNav({ nav, active, rail = false, onOpen }: { nav: NavItem[]; active?: string; rail?: boolean; onOpen?: () => void }) {
   const [closed, setClosed] = useState<string[]>(() => (nav.filter((n) => (n.sub?.length ?? 0) > 1).length > 1 && !active?.startsWith('/admin') ? ['Admin'] : []))
   return (
     <nav aria-label="Main">
       {nav.map((n) => {
-        const on = !n.sub && active === n.to, open = !closed.includes(n.name) && ((n.sub?.length ?? 0) > 1 || n.sub?.some((s) => s.to === active))
-        const IconEl = n.icon
-        if (!n.sub) return <Link key={n.name} className="side__item" to={n.to} aria-current={on ? 'page' : undefined}><IconEl size={16} weight={on ? 'fill' : 'regular'} />{n.name}</Link>
+        const subs = n.sub && n.sub.length > 1 ? n.sub : null, open = !closed.includes(n.name)
+        const inside = !!n.sub?.some((s) => s.to === active), on = active === n.to || inside
+        const IconEl = n.icon, name = <span className="side__text">{n.name}</span>
+        if (!subs) return <Link key={n.name} className="side__item" to={n.to} aria-current={on ? 'page' : undefined}><IconEl size={16} weight={on ? 'fill' : 'regular'} />{name}</Link>
+        const press = () => { if (rail) onOpen?.(); setClosed(open && !rail ? [...closed, n.name] : closed.filter((c) => c !== n.name)) }
         return (
-          <div key={n.name}>
-            {n.sub.length > 1
-              ? <button type="button" className="side__item" aria-expanded={open} onClick={() => setClosed(open ? [...closed, n.name] : closed.filter((c) => c !== n.name))}><IconEl size={16} />{n.name}<CaretDownIcon size={16} /></button>
-              : <Link className="side__item" to={n.to} aria-current={active === n.to ? 'page' : undefined}><IconEl size={16} weight={active === n.to ? 'fill' : 'regular'} />{n.name}</Link>}
-            {open && n.sub.length > 1 && <div className="side__sub">{n.sub.map((s) => <Link key={s.name} className="side__item" to={s.to} aria-current={s.to === active ? 'page' : undefined}>{s.name}</Link>)}</div>}
+          <div key={n.name} data-group>
+            <button type="button" className={`side__item${rail && on ? ' is-on' : ''}`} aria-expanded={open && !rail} onClick={press}><IconEl size={16} weight={rail && on ? 'fill' : 'regular'} />{name}<CaretDownIcon size={16} /></button>
+            {open && !rail && <div className="side__sub">{subs.map((s) => <Link key={s.name} className="side__item" to={s.to} aria-current={s.to === active ? 'page' : undefined}>{s.name}</Link>)}</div>}
           </div>
         )
       })}
     </nav>
+  )
+}
+
+/** A 64px rail that opens over the page on hover, keyboard focus or "[", and pushes the page only when pinned. */
+function Sidebar({ pinned, onPin, logo, nav, active, foot }: { pinned: boolean; onPin: (pinned: boolean) => void; logo: ReactNode; nav: NavItem[]; active?: string; foot: ReactNode }) {
+  const [peek, setPeek] = useState(false)
+  const side = useRef<HTMLElement>(null)
+  const timer = useRef<ReturnType<typeof setTimeout>>(undefined)
+  const over = useRef(false)
+  const quiet = useRef(false) // Closed on purpose: stay closed until the pointer or focus has left.
+  const from = useRef<HTMLElement | null>(null) // Where focus was before "[" moved it here.
+  const { pathname } = useLocation()
+  const rail = !pinned && !peek
+
+  const wait = (ms: number, then: () => void) => { clearTimeout(timer.current); timer.current = setTimeout(then, ms) }
+  const openSoon = () => { if (rail && !quiet.current) wait(OPEN_MS, () => setPeek(true)) }
+  const closeSoon = () => wait(CLOSE_MS, () => { if (!side.current?.matches(':hover') && !side.current?.querySelector(':focus-visible')) { from.current = null; setPeek(false) } })
+  const leave = () => { if (!over.current) return; over.current = quiet.current = false; if (rail) clearTimeout(timer.current); else if (!pinned) closeSoon() }
+  const closeNow = useCallback(() => {
+    clearTimeout(timer.current)
+    quiet.current = !!side.current?.matches(':hover, :focus-within')
+    // A sub-item disappears with the panel, so hand its focus to the group it belongs to.
+    const at = document.activeElement
+    if (at?.closest('.side__sub') && side.current?.contains(at)) at.closest('[data-group]')?.querySelector('button')?.focus()
+    from.current = null
+    setPeek(false)
+  }, [])
+  /** Closing by key also puts focus back where it was. */
+  const closeByKey = () => { const back = from.current; closeNow(); if (back === document.body) (document.activeElement as HTMLElement).blur(); else back?.focus() }
+  const pin = (next: boolean) => { closeNow(); onPin(next) }
+
+  useEffect(() => () => clearTimeout(timer.current), [])
+  useEffect(() => closeNow(), [pathname, closeNow])
+  useEffect(() => { if (peek && from.current) side.current?.querySelector<HTMLElement>('nav [aria-current], nav .side__item')?.focus() }, [peek])
+  useEffect(() => {
+    const key = (e: KeyboardEvent) => {
+      if (peek && e.key === 'Escape') { closeByKey(); return }
+      const typing = e.target instanceof HTMLElement && (e.target.isContentEditable || e.target.matches('input, textarea, select'))
+      if (e.key !== '[' || typing || e.metaKey || (e.ctrlKey && !e.getModifierState('AltGraph')) || phone.matches || document.querySelector('dialog[open]')) return
+      e.preventDefault()
+      if (pinned) { closeNow(); onPin(false) } else if (peek) closeByKey()
+      else {
+        clearTimeout(timer.current); from.current = document.activeElement as HTMLElement; setPeek(true)
+      }
+    }
+    const press = (e: Event) => { if (peek && !side.current?.contains(e.target as Node)) closeNow() }
+    // A clicked sub-item vanishes with the panel, and then the browser never reports the pointer leaving it.
+    const away = (e: Event) => { if (!side.current?.contains(e.target as Node)) leave() }
+    document.addEventListener('keydown', key); document.addEventListener('pointerdown', press); document.addEventListener('pointerover', away)
+    return () => { document.removeEventListener('pointerover', away); document.removeEventListener('keydown', key); document.removeEventListener('pointerdown', press) }
+  })
+  return (
+    <div className={`side-slot${pinned ? ' is-pinned' : ''}`}>
+      <aside
+        ref={side} className={`side${rail ? ' side--rail' : peek && !pinned ? ' side--peek' : ''}`}
+        onPointerOver={(e) => {
+          if (e.pointerType === 'touch') return
+          over.current = true
+          if (!rail) clearTimeout(timer.current)
+          // The open button must not move away from under the pointer that is about to press it.
+          else if ((e.target as Element).closest('.side__pin')) clearTimeout(timer.current)
+          else openSoon()
+        }}
+        onPointerLeave={leave}
+        onFocus={(e) => { if (e.target.matches(':focus-visible')) openSoon() }}
+        onBlur={(e) => { if (e.currentTarget.contains(e.relatedTarget)) return; if (!e.currentTarget.matches(':hover')) quiet.current = false; if (rail) clearTimeout(timer.current); else if (!pinned) closeSoon() }}
+      >
+        <div className="side__logo">{logo}<button type="button" className="icon-btn side__pin" aria-label={pinned ? 'Collapse sidebar' : 'Keep sidebar open'} onClick={() => pin(!pinned)}><SidebarSimpleIcon size={16} /></button></div>
+        <FullNav nav={nav} active={active} rail={rail} onOpen={() => { clearTimeout(timer.current); setPeek(true) }} />{foot}
+      </aside>
+    </div>
   )
 }
 
@@ -104,7 +176,6 @@ export function AppShell() {
   const go = useNavigate()
   const { pathname } = useLocation()
   const now = useNow()
-  const isNarrow = useNarrow()
   const [menu, setMenu] = useState(false)
   const [choice, setChoice] = useState(() => (session ? savedSide(session.user.userId) : null))
   const drawer = useRef<HTMLDialogElement>(null)
@@ -131,8 +202,7 @@ export function AppShell() {
   const mayAdmin = access === 'admin' || both || (access === 'auditor' && (pathname.startsWith('/audit') || READ_ONLY.some((p) => under(pathname, `/admin/${p}`)) && !pathname.endsWith('/new')))
   if ((/^\/(admin|audit)/.test(pathname) && !mayAdmin) || ONLY.some(([page, roles]) => page.test(pathname) && !roles.includes(access))) return <Navigate to="/home" replace />
   const roleShown = both ? `${user.role} + Admin` : user.role
-  const collapsed = choice ? choice === 'collapsed' : isNarrow
-  const toggle = () => { const next = collapsed ? 'expanded' : 'collapsed'; setChoice(next); try { localStorage.setItem(keyFor(user.userId), next) } catch { /* storage blocked: it just isn't remembered */ } }
+  const pin = (pinned: boolean) => { const next = pinned ? 'expanded' : 'collapsed'; setChoice(next); try { localStorage.setItem(keyFor(user.userId), next) } catch { /* storage blocked: it just isn't remembered */ } }
   const leave = () => { signOut(); go('/sign-in') }
   const help = <NoteButton className="icon-btn" align="start" up label="Help" note={<>Call the helpdesk on {bank.helpdesk}.</>}><QuestionIcon size={16} /></NoteButton>
   const foot: ReactNode = (
@@ -147,21 +217,7 @@ export function AppShell() {
   const draft = (pathname === '/payments/new' && pay.step < 4 && pay.payeeId ? 'the payment you started' : undefined)
   return (
     <div className="shell">
-      {collapsed ? (
-        <aside className="side side--rail">
-          <button type="button" className="rail__item" aria-label="Expand sidebar" aria-expanded={false} onClick={toggle}><SidebarSimpleIcon size={20} /><span className="tip" aria-hidden="true">Expand sidebar</span></button>
-          <nav aria-label="Main">
-            {nav.map((n) => { const on = active === n.to || n.sub?.some((s) => s.to === active); const IconEl = n.icon; return <Link key={n.name} className="rail__item" to={n.to} aria-label={n.name} aria-current={on ? 'page' : undefined}><IconEl size={20} weight={on ? 'fill' : 'regular'} /><span className="tip" aria-hidden="true">{n.name}</span></Link> })}
-          </nav>
-          <Link className="rail__item" to="/settings" aria-label="Settings"><GearIcon size={20} /><span className="tip" aria-hidden="true">Settings</span></Link>
-          <button type="button" className="rail__item" aria-label="Sign out" onClick={leave}><SignOutIcon size={20} /><span className="tip" aria-hidden="true">Sign out</span></button>
-        </aside>
-      ) : (
-        <aside className="side">
-          <div className="side__logo"><BankLogo bank={bank} /><button type="button" className="icon-btn" aria-label="Collapse sidebar" aria-expanded onClick={toggle}><SidebarSimpleIcon size={16} /></button></div>
-          <FullNav nav={nav} active={active} />{foot}
-        </aside>
-      )}
+      <Sidebar pinned={choice === 'expanded'} onPin={pin} logo={<BankLogo bank={bank} />} nav={nav} active={active} foot={foot} />
       <div className="main">
         <header className="top">
           <button type="button" className="icon-btn top__menu" aria-label="Open menu" aria-haspopup="dialog" onClick={() => drawer.current?.showModal()}><ListIcon size={20} /></button>
