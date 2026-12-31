@@ -1,0 +1,68 @@
+/* UnBox Design System variables, light mode. Names follow Figma: color/bg/surface -> --color-bg-surface. */
+:root {
+  --font-sans: 'Zalando Sans Variable', Arial, sans-serif;
+  --font-display: 'Zalando Sans Expanded Variable', 'Zalando Sans Variable', Arial, sans-serif;
+
+  --neutral-0: #ffffff; --neutral-100: #f2f2f3; --neutral-200: #eaebec; --neutral-300: #d5d7d9;
+  --neutral-500: #7c8185; --neutral-600: #5d6265; --neutral-700: #494d50; --neutral-800: #313435; --neutral-900: #0f0f10;
+
+  --color-bg-canvas: var(--neutral-100);
+  --color-bg-surface: var(--neutral-0);
+  --color-bg-surface-secondary: var(--neutral-100);
+  --color-bg-surface-secondary-hover: var(--neutral-200);
+  --color-bg-overlay: var(--neutral-900);
+  --color-bg-brand: var(--brand-600);
+  --color-bg-brand-subtle: var(--brand-50);
+  --color-text-primary: var(--neutral-900);
+  --color-text-secondary: var(--neutral-800);
+  --color-text-tertiary: var(--neutral-700);
+  --color-text-placeholder: var(--neutral-600);
+  --color-text-disabled: var(--neutral-500);
+  --color-text-on-brand: var(--neutral-0);
+  --color-text-brand: var(--brand-700);
+  --color-text-link: var(--brand-600);
+  --color-border-default: var(--neutral-300);
+  --color-border-subtle: var(--neutral-200);
+  --color-border-input: var(--neutral-500);
+  --color-border-brand: var(--brand-600);
+  --color-border-focus: var(--brand-500);
+  --color-border-focus-ring: var(--brand-200);
+  --color-border-focus-ring-danger: #f9bdb8;
+  --color-icon-default: var(--neutral-900);
+  --color-icon-secondary: var(--neutral-500);
+  --color-action-primary-default: var(--brand-600);
+  --color-action-primary-hover: var(--brand-700);
+  --color-action-primary-active: var(--brand-800);
+  --color-action-primary-disabled: var(--neutral-200);
+  --color-action-destructive-default: #bf2c22;
+
+  --color-status-success-bg: #e4f6e9; --color-status-success-border-subtle: #aae4ba; --color-status-success-text: #25743b; --color-status-success-icon: #2f934b;
+  --color-status-warning-bg: #fef3c6; --color-status-warning-border-subtle: #fee685; --color-status-warning-text: #973c00; --color-status-warning-icon: #bb4d00;
+  --color-status-danger-bg: #fbeae9; --color-status-danger-border-subtle: #f9bdb8; --color-status-danger-text: #a5261d; --color-status-danger-icon: #bf2c22; --color-status-danger-border: #bf2c22;
+  --color-status-info-bg: #eff6ff; --color-status-info-border-subtle: #bedbff; --color-status-info-text: #1447e6; --color-status-info-icon: #1447e6;
+
+  --space-1: 4px; --space-1-5: 6px; --space-2: 8px; --space-3: 12px; --space-3-5: 14px; --space-4: 16px;
+  --space-5: 20px; --space-6: 24px; --space-8: 32px; --space-10: 40px;
+  --radius-sm: 4px; --radius-md: 6px; --radius-lg: 8px; --radius-2xl: 12px; --radius-full: 9999px;
+
+  --shadow-overlay: 0 8px 16px -2px #141b261a, 0 2px 4px #141b260f;
+  --shadow-modal: 0 16px 32px -4px #141b2624, 0 4px 8px #141b2614;
+  --shadow-button: inset 0 -1.5px 0 #0000004d, inset 0 1px 0 #ffffff47, inset 0 0 0 1px #0000001f, 0 1px 2px #00000029, 0 0 0 1px #0000000f;
+  --shadow-button-secondary: inset 0 -1.5px 0 var(--neutral-300), 0 1px 2px #0000001a;
+  --shadow-field: inset 0 1px 2px #00000012;
+
+  --duration-fast: 120ms;
+  --easing-standard: cubic-bezier(0.4, 0, 0.2, 1);
+  --z-dropdown: 1000;
+}
+
+/* Brand collection: a bank changes one attribute and every accent follows. */
+:root, [data-brand='blue'] {
+  --brand-50: #eef2ff; --brand-200: #bfdbfe; --brand-500: #3b82f6; --brand-600: #2563eb; --brand-700: #1d4ed8; --brand-800: #1e40af;
+}
+[data-brand='purple'] {
+  --brand-50: #f5f3ff; --brand-200: #ddd6fe; --brand-500: #8b5cf6; --brand-600: #7c3aed; --brand-700: #6d28d9; --brand-800: #5b21b6;
+}
+[data-brand='cyan'] {
+  --brand-50: #f0f9ff; --brand-200: #bae6fd; --brand-500: #0ea5e9; --brand-600: #0284c7; --brand-700: #0369a1; --brand-800: #075985;
+}

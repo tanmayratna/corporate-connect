@@ -1,0 +1,48 @@
+.auth { display: flex; min-height: 100dvh; background: var(--color-bg-surface); }
+.auth__photo { position: sticky; top: 0; flex: 0 0 500px; height: 100dvh; min-height: 640px; overflow: hidden; }
+.auth__photo > img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.auth__photo::after { content: ''; position: absolute; inset: 0 0 auto; height: 220px; background: linear-gradient(#0d12248c, #0d122400); }
+.auth__photo .logo { position: absolute; z-index: 1; top: 40px; left: 40px; }
+.auth__area { flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: center; justify-content: space-between; gap: var(--space-8); padding: var(--space-10); }
+.auth__top { display: flex; align-items: center; justify-content: space-between; width: 100%; min-height: 20px; }
+.auth__top--no-back { min-height: 100px; align-items: flex-start; } /* Keeps Figma's 100px spacer, with the links level with screens that have a back link */
+.auth__mobile-logo { display: none; }
+.auth__help { display: flex; gap: var(--space-4); margin-left: auto; }
+.auth__form { display: flex; flex-direction: column; gap: var(--space-6); width: 100%; max-width: 400px; }
+.auth__form form { display: contents; }
+.auth__heading { display: flex; flex-direction: column; gap: var(--space-2); }
+.auth__heading p { color: var(--color-text-secondary); }
+.stack-16 { display: flex; flex-direction: column; gap: var(--space-4); }
+.row-between { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: var(--space-2) var(--space-4); }
+.row { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2) var(--space-4); }
+.row--tight { gap: var(--space-2); }
+.auth__bottom { display: flex; flex-direction: column; align-items: center; gap: var(--space-3); font-size: 12px; line-height: 16px; color: var(--color-text-tertiary); }
+.auth__notice { display: flex; gap: var(--space-2); }
+.auth__legal { display: flex; gap: var(--space-5); }
+.plain-link { padding: 0; border: 0; background: none; }
+.plain-link:hover { text-decoration: underline; }
+.plain-link:focus-visible { outline: 2px solid var(--color-border-focus); outline-offset: 2px; border-radius: 2px; }
+.chip { display: inline-flex; align-self: flex-start; align-items: center; gap: var(--space-2); padding: var(--space-2) var(--space-4); border-radius: var(--radius-full); background: var(--color-bg-surface-secondary); font-size: 13px; line-height: 16px; color: var(--color-text-secondary); }
+.chip svg { color: var(--color-icon-secondary); }
+.device { display: flex; align-items: center; gap: var(--space-4); padding: var(--space-4); background: var(--color-bg-surface-secondary); border: 1px solid var(--color-border-subtle); border-radius: var(--radius-lg); }
+.device strong { display: block; font-weight: 500; margin-bottom: 2px; }
+.icon-well { display: grid; place-items: center; flex-shrink: 0; width: 40px; height: 40px; border: 1px solid var(--color-border-subtle); border-radius: var(--radius-lg); background: var(--color-bg-surface); }
+.terms { height: 260px; overflow-y: auto; padding: var(--space-4); border: 1px solid var(--color-border-default); border-radius: var(--radius-md); font-size: 13px; line-height: 16px; color: var(--color-text-secondary); }
+.terms:focus-visible { outline: 2px solid var(--color-border-focus); outline-offset: 2px; }
+.terms h2 { font-size: 13px; line-height: 20px; font-weight: 600; color: var(--color-text-primary); }
+.terms h2, .terms p { margin-bottom: var(--space-2); }
+.token { display: flex; gap: var(--space-4); }
+.token__qr { display: grid; place-items: center; flex-shrink: 0; width: 120px; height: 120px; border: 1px solid var(--color-border-default); border-radius: var(--radius-md); }
+.token__steps { display: flex; flex-direction: column; align-items: flex-start; gap: var(--space-2); font-size: 13px; line-height: 16px; }
+.token__key { font-weight: 600; letter-spacing: 0.04em; overflow-wrap: anywhere; }
+
+@media (max-width: 1023px) { .auth__photo { flex-basis: 36%; } }
+@media (max-width: 859px) {
+  .auth__photo { display: none; }
+  .auth__area { padding: var(--space-6) var(--space-4); }
+  .auth__top, .auth__top--no-back { flex-wrap: wrap; gap: var(--space-5) var(--space-4); min-height: 0; }
+  .auth__mobile-logo { display: block; flex: 1 0 100%; }
+  .auth__notice { max-width: 400px; }
+}
+@media (max-width: 420px) { .token { flex-direction: column; } }
+@media (pointer: coarse) { .field__box { height: 44px; } .field__input { font-size: 16px; } .btn--block { min-height: 44px; } }

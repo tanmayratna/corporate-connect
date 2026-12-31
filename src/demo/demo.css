@@ -1,0 +1,10 @@
+.demo { position: fixed; z-index: 1200; right: 16px; bottom: 16px; display: flex; flex-direction: column; align-items: flex-end; gap: 8px; font-size: 13px; line-height: 20px; }
+.demo button { border: 1px solid var(--color-border-default); border-radius: var(--radius-md); background: var(--color-bg-surface); padding: 4px 8px; }
+.demo .demo__toggle { background: var(--neutral-900); color: #fff; padding: 6px 12px; }
+.demo__box { display: flex; flex-direction: column; gap: 8px; width: min(380px, calc(100vw - 32px)); max-height: calc(100dvh - 80px); overflow: auto; padding: 16px; background: var(--color-bg-surface); border: 1px solid var(--color-border-default); border-radius: var(--radius-lg); box-shadow: var(--shadow-modal); }
+.demo__grid { display: grid; grid-template-columns: repeat(6, 1fr); gap: 4px; }
+.demo code { font: 500 12px/20px ui-monospace, monospace; user-select: all; }
+@media print { .demo { display: none; } }
+
+/* Keep the button clear of the footer on phones. */
+@media (max-width: 767px) { #root:has(> .demo) { padding-bottom: 64px; } }
