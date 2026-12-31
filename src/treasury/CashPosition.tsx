@@ -68,7 +68,7 @@ export function CashPosition() {
   const when = `${weekDay(TODAY).replace(',', '')}, ${formatTime(cash.at)}`
   const xls = () => download('cash-position-31-dec-2026.csv', [['Cash position', `As of ${when} IST`], ['Account', 'Number ends', 'Ledger', 'Available', 'Waiting for approval', 'Usable after pending'], ...cash.accounts.map((a) => [a.name, a.last4, String(a.ledger), String(available(a)), a.group === 'other' ? '' : String(waitingFrom(cash, a.id)), a.group === 'other' ? '' : String(usable(cash, a))])].map((r) => r.map(csvCell).join(',')).join('\r\n'))
   const toTable = () => { const el = document.getElementById('cash-accounts'); el?.scrollIntoView({ block: 'start' }); el?.focus({ preventScroll: true }) }
-  const head = <PageHead small title="Cash position" meta={view === 'loading' ? 'Getting today’s balances…' : <><ClockIcon size={14} className="meta-icon" />{cash.stale ? `Balances may be out of date (last updated ${formatTime(cash.at)})` : `Balances as of ${when}`}</>} actions={canDownload && <Button size="md" hierarchy="secondary" disabled={view !== 'ok'} onClick={xls}>Export to Excel</Button>} />
+  const head = <PageHead title="Cash position" meta={view === 'loading' ? 'Getting today’s balances…' : <><ClockIcon size={14} className="meta-icon" />{cash.stale ? `Balances may be out of date (last updated ${formatTime(cash.at)})` : `Balances as of ${when}`}</>} actions={canDownload && <Button size="md" hierarchy="secondary" disabled={view !== 'ok'} onClick={xls}>Export to Excel</Button>} />
   if (view === 'loading') return <>{head}<section className="card"><Loading label="Getting today’s balances" rows={9} /></section></>
   if (view === 'error') return <>{head}<section className="card"><LoadError what="your balances" /></section></>
   const plan = nextSweep(cash), names = plan.from.map((a) => a.name.split(' ')[0])
@@ -96,7 +96,7 @@ export function ShortfallPage() {
   const { id } = useParams(), { cash } = useWork(), list = shortfalls(cash), s = list.find((x) => x.account.id === id), account = cash.accounts.find((a) => a.id === id)
   if (!account) return <Missing what="account" to="/cash" />
   const crumbs: [string, string?][] = [['Cash position', '/cash'], [`${account.name} shortfall`]]
-  if (!s) return <><PageHead small crumbs={crumbs} title={`${account.name} has enough for tomorrow`} /><section className="card"><Empty tone="success" icon={<CheckCircleIcon size={24} />} title="Nothing to cover" action={<LinkButton to="/cash">Back to cash position</LinkButton>}>{account.name} has {inr(available(account))} available, and {inr(waitingFrom(cash, account.id))} is waiting for approval.</Empty></section></>
+  if (!s) return <><PageHead crumbs={crumbs} title={`${account.name} has enough for tomorrow`} /><section className="card"><Empty tone="success" icon={<CheckCircleIcon size={24} />} title="Nothing to cover" action={<LinkButton to="/cash">Back to cash position</LinkButton>}>{account.name} has {inr(available(account))} available, and {inr(waitingFrom(cash, account.id))} is waiting for approval.</Empty></section></>
   return <Shortage key={s.account.id} s={s} all={list} cash={cash} crumbs={crumbs} />
 }
 function Shortage({ s, all, cash, crumbs }: { s: Shortfall; all: Shortfall[]; cash: Cash; crumbs: [string, string?][] }) {
@@ -104,7 +104,7 @@ function Shortage({ s, all, cash, crumbs }: { s: Shortfall; all: Shortfall[]; ca
   const friday = cashAccount(cash, 'surat'), sweepIn = account.id === 'ho' && !friday.frozen && available(friday) > 0
   return (
     <>
-      <PageHead small crumbs={crumbs} title={`${account.name} is short for tomorrow`} meta={<><ClockIcon size={14} className="meta-icon" />Worked out at {formatTime(cash.at)} from today’s balance and what is waiting for approval</>} />
+      <PageHead crumbs={crumbs} title={`${account.name} is short for tomorrow`} meta={<><ClockIcon size={14} className="meta-icon" />Worked out at {formatTime(cash.at)} from today’s balance and what is waiting for approval</>} />
       {all.length > 1 && <nav className="linktabs" aria-label="Accounts that are short">{all.map((x) => <Link key={x.account.id} to={`/cash/shortfall/${x.account.id}`} aria-current={x === s ? 'page' : undefined}>{x.account.name}, {inrShort(x.amount)}</Link>)}</nav>}
       <div className="grid-2">
         <section className="card"><div><h2>The gap</h2><p>{account.name} · •••• {account.last4}</p></div>

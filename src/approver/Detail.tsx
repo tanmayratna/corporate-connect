@@ -111,7 +111,7 @@ export function ApprovalDetail() {
   const note = i.note || i.attachments
   return (
     <>
-      <PageHead small crumbs={mover ? [['Sweeps and pooling', '/sweeps'], [title]] : [['Approvals', '/approvals'], active ? ['Waiting for me', '/approvals'] : mine ? ['Approved by me', '/approvals/approved'] : ['Item'], [move ?? payee?.name ?? i.name]]} title={title} meta={i.kind === 'salary' ? `${i.name} · ${i.id} · uploaded by ${made}` : i.kind === 'payee' ? `${payee?.was ? 'Bank details changed' : 'New beneficiary added'} by ${made}` : `${i.id} · created by ${made}`} />
+      <PageHead crumbs={mover ? [['Sweeps and pooling', '/sweeps'], [title]] : [['Approvals', '/approvals'], active ? ['Waiting for me', '/approvals'] : mine ? ['Approved by me', '/approvals/approved'] : ['Item'], [move ?? payee?.name ?? i.name]]} title={title} meta={i.kind === 'salary' ? `${i.name} · ${i.id} · uploaded by ${made}` : i.kind === 'payee' ? `${payee?.was ? 'Bank details changed' : 'New beneficiary added'} by ${made}` : `${i.id} · created by ${made}`} />
       {banner}
       {params.get('tab') === 'history' ? <><AuditCard events={i.events} name={i.id} /><div><Button hierarchy="secondary" size="md" onClick={() => setParams({})}>Back to details</Button></div></> : <>
         {i.kind === 'payee' && payee ? <section className="card">

@@ -7,12 +7,12 @@ import { formatDate, formatTime } from '../auth/format'
 import type { EventKind, WorkEvent } from '../work/types'
 
 export type Crumb = [text: string, to?: string]
-export function PageHead({ crumbs, title, meta, actions, small }: { crumbs?: Crumb[]; title: ReactNode; meta?: ReactNode; actions?: ReactNode; small?: boolean }) {
+export function PageHead({ crumbs, title, meta, actions }: { crumbs?: Crumb[]; title: ReactNode; meta?: ReactNode; actions?: ReactNode }) {
   return (
     <div className="page__head">
       <div>
         {crumbs && <nav className="crumbs" aria-label="Breadcrumb">{crumbs.map(([text, to], i) => <span key={text}>{i > 0 && <CaretRightIcon size={12} />}{to ? <Link to={to}>{text}</Link> : <span aria-current={i === crumbs.length - 1 ? 'page' : undefined}>{text}</span>}</span>)}</nav>}
-        <h1 className={small ? 'heading-3' : 'heading-1'}>{title}</h1>
+        <h1 className="heading-1">{title}</h1>
         {meta && <p className="page__meta">{meta}</p>}
       </div>
       {actions && <div className="page__actions">{actions}</div>}

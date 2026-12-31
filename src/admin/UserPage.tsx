@@ -36,7 +36,7 @@ export function UserPage() {
   const events: WorkEvent[] = auditLog().filter((e) => e.userId === u.id || (e.kind === 'admin' && e.about.includes(u.name))).slice(0, 20).map((e) => ({ at: e.at, kind: e.kind === 'approve' ? 'approved' : e.kind === 'return' ? 'rejected' : 'note', title: `${e.name}: ${e.action[0].toLowerCase()}${e.action.slice(1)}`, note: e.about }))
   return (
     <>
-      <PageHead small crumbs={[['Users', '/admin/users'], [u.name]]} title={u.name} meta={`${u.id} · ${roleText(u)}`} />
+      <PageHead crumbs={[['Users', '/admin/users'], [u.name]]} title={u.name} meta={`${u.id} · ${roleText(u)}`} />
       {banner}
       <Tabs label="User" panelId="user-panel" value={tab} onChange={setTab} tabs={[['overview', 'Overview'], ['access', 'Access'], ['limits', 'Limits'], ['history', 'History']]} />
       <div id="user-panel" role="tabpanel">

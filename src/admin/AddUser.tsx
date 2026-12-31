@@ -87,7 +87,7 @@ export function AddUser() {
     {foot('Send for approval')}</>
   return (
     <>
-      <PageHead small crumbs={[['Users', '/admin/users'], ['Add a user']]} title="Add a user" meta={`${who === 'They' ? 'They get' : `${who} gets`} sign-in details once a second admin approves.`} />
+      <PageHead crumbs={[['Users', '/admin/users'], ['Add a user']]} title="Add a user" meta={`${who === 'They' ? 'They get' : `${who} gets`} sign-in details once a second admin approves.`} />
       <StepLayout steps={STEPS} step={step}><form className="card card--roomy" noValidate onSubmit={(x) => { x.preventDefault(); if (step === 5) setAsk(true); else next() }}>{body}</form></StepLayout>
       {ask && <SubmitModal title={`Send ${d.name.trim()} for approval?`} sub={`${roleName(d)} on ${d.accounts.map((k) => ACCOUNTS[k].name).join(' and ')}${money ? `, up to ${inr(parseAmount(d.perPayment))} a payment` : ''}`} saved="Your form is still here." cta="Send for approval" busyText="Sending" rows={[['Goes to', `${otherName}, second admin`], ['Expires', formatDate(Date.now() + WEEK)]]} onClose={() => setAsk(false)} onOk={() => { setAsk(false); setSent(submitUser(d)); window.scrollTo({ top: 0 }) }} />}
     </>
@@ -97,10 +97,10 @@ export function AddUser() {
 /** After sending. It also shows the outcome if the other admin acts while this is open. */
 export function Sent({ id, onAgain }: { id: string; onAgain: () => void }) {
   const c = admin().changes.find((x) => x.id === id)!, u = users().find((x) => x.id === c.target), to = PEOPLE[otherAdmin(c.by)].name
-  if (!u) return <section className="card"><div className="done"><h1 className="heading-3">This request is closed</h1><LinkButton to="/admin/changes">See pending changes</LinkButton></div></section>
+  if (!u) return <section className="card"><div className="done"><h1 className="heading-1">This request is closed</h1><LinkButton to="/admin/changes">See pending changes</LinkButton></div></section>
   return (
     <>
-      <PageHead small crumbs={[['Users', '/admin/users'], ['Add a user']]} title="Add a user" />
+      <PageHead crumbs={[['Users', '/admin/users'], ['Add a user']]} title="Add a user" />
       <section className="card"><div className="done"><StatusIcon tone="success"><CheckCircleIcon size={24} /></StatusIcon><h2>Sent to {to} for approval</h2><p>{u.name} shows as Pending activation in Users until then.</p></div></section>
       <div className="grid-2 grid-2--top">
         <section className="card"><h2>What happens next</h2><Timeline events={[{ kind: 'created', title: `Created by ${PEOPLE[c.by].name}`, at: c.at }, { kind: 'waiting', title: 'Waiting for second approver', at: 0, note: `Expires ${formatDate(c.expires)}, ${formatTime(c.expires)}` }, { kind: 'waiting', title: `${givenName(u.name)} gets a user ID by email and a temporary password by SMS`, at: 0, note: 'After approval' }]} /></section>

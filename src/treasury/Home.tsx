@@ -17,7 +17,7 @@ export function TreasuryHome() {
   const from = plan.from.filter((a) => available(a) > 0)
   return (
     <>
-      <div className="page__head"><div><p className="page__meta">Thursday, 31 December</p><h1 className="heading-3">Good {partOfDay()}, Priya</h1></div><div className="page__actions"><LinkButton to="/sweeps/new" hierarchy="primary"><ArrowsLeftRightIcon size={16} />Plan a sweep</LinkButton></div></div>
+      <div className="page__head"><div><p className="page__meta">Thursday, 31 December</p><h1 className="heading-1">Good {partOfDay()}, Priya</h1></div><div className="page__actions"><LinkButton to="/sweeps/new" hierarchy="primary"><ArrowsLeftRightIcon size={16} />Plan a sweep</LinkButton></div></div>
       <nav className="linktabs" aria-label="Home sections"><Link to="/home" aria-current="page">Overview</Link><Link to="/cash">Accounts</Link><Link to="/sweeps">Sweeps</Link><Link to="/collections">Collections</Link></nav>
       {view === 'loading' ? <section className="card"><Loading label="Loading your home page" rows={8} /></section> : view === 'error' ? <section className="card"><LoadError what="your home page" /></section> : <>
         <ShortfallAlert cash={cash} home />

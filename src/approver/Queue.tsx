@@ -41,7 +41,7 @@ export function Queue() {
   const exportCsv = () => download('waiting-for-me.csv', [['Item', 'Reference', 'Due', 'Amount', 'Flag'], ...list.map((i) => [i.name, i.id, i.valueDate ?? '', String(i.amount), flagOf(i, me)?.[1] ?? ''])].map((r) => r.map(csvCell).join(',')).join('\r\n'))
   return (
     <>
-      <PageHead small crumbs={[['Approvals', '/approvals'], ['Waiting for me']]} title={viewer ? 'Waiting for approval' : 'Waiting for me'} meta={!all.length ? 'Nothing waiting for you' : filtered ? `${list.length} of ${all.length} items · filtered` : viewer ? `${plural(all.length, 'item')} · you can view, not approve` : `${plural(all.length, 'item')} · ${inr(sum(all))} · nearest due date first`} />
+      <PageHead crumbs={[['Approvals', '/approvals'], ['Waiting for me']]} title={viewer ? 'Waiting for approval' : 'Waiting for me'} meta={!all.length ? 'Nothing waiting for you' : filtered ? `${list.length} of ${all.length} items · filtered` : viewer ? `${plural(all.length, 'item')} · you can view, not approve` : `${plural(all.length, 'item')} · ${inr(sum(all))} · nearest due date first`} />
       <Tabs label="Kind" panelId="queue-panel" value={tab} onChange={setTab} tabs={tabs} />
       <div id="queue-panel" role="tabpanel" className="page__stack">
         {viewer && <InlineAlert tone="info" title="You can view these items">Your role can’t approve or reject. Ask Kiran Desai if that should change.</InlineAlert>}
@@ -100,7 +100,7 @@ export function Decided({ mode }: { mode: 'approved' | 'rejected' }) {
   const { rows, pager } = usePages(list), title = ok ? 'Approved by me' : 'Rejected by me'
   return (
     <>
-      <PageHead small crumbs={[['Approvals', '/approvals'], [title]]} title={title} meta={ok ? 'Everything you approved in the last 90 days, newest first' : 'Everything you rejected or sent back in the last 90 days, newest first'} />
+      <PageHead crumbs={[['Approvals', '/approvals'], [title]]} title={title} meta={ok ? 'Everything you approved in the last 90 days, newest first' : 'Everything you rejected or sent back in the last 90 days, newest first'} />
       <section className="card">
         <div className="toolbar"><p className="body-sm">{plural(list.length, 'item')}</p><div className="toolbar__right"><SearchBox label="Search payee or reference" value={q} onChange={(v) => { setQ(v); pager.onPage(1) }} /></div></div>
         {view === 'loading' ? <Loading label="Loading items" /> : view === 'error' ? <LoadError what="your approvals" /> : !list.length ? <Empty icon={<CheckCircleIcon size={24} />} title={q ? 'No items match' : ok ? 'Nothing approved yet' : 'Nothing rejected'}>{q ? 'Try another payee or reference.' : ok ? 'Items you approve show up here, with their status at the bank.' : 'Items you reject or send back show up here, with your reason.'}</Empty>

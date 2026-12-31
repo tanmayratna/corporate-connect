@@ -67,7 +67,7 @@ function PaymentsHome() {
   }
   return (
     <>
-      <div className="page__head"><div><p className="page__meta">Thursday, 31 December</p><h1 className="heading-3">Good {partOfDay()}, {user && first(me)}</h1></div>
+      <div className="page__head"><div><p className="page__meta">Thursday, 31 December</p><h1 className="heading-1">Good {partOfDay()}, {user && first(me)}</h1></div>
         <div className="page__actions">{maker ? <Button size="md" onClick={() => { startPayment(); go('/payments/new') }}><PlusIcon size={16} />New payment</Button> : access === 'approver' && <LinkButton to="/approvals" hierarchy="primary"><CheckCircleIcon size={16} />Review approvals</LinkButton>}</div></div>
       {maker && <div className="row-actions quick"><Button size="sm" hierarchy="secondary" onClick={() => { setWork({ upload: null }); go('/files/new') }}><UploadSimpleIcon size={16} />Upload salary file</Button><Button size="sm" hierarchy="secondary" onClick={() => { startPayment(); go('/payments/new') }}><StorefrontIcon size={16} />Pay a supplier</Button><Button size="sm" hierarchy="secondary" onClick={() => { setWork({ tax: emptyTax(myAccounts()[0]?.id) }); go('/tax/pay') }}><ReceiptIcon size={16} />Pay GST</Button></div>}
       <nav className="linktabs" aria-label="Home sections"><Link to="/home" aria-current="page">Overview</Link>{tabs.map(([t, to]) => <Link key={to} to={to}>{t}</Link>)}</nav>

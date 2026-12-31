@@ -27,7 +27,7 @@ export function Changes() {
   const groups = tab === 'decided' ? [['', list] as const] : ([['Users', list.filter((c) => PEOPLE_KINDS.includes(c.kind))], ['Rules and settings', list.filter((c) => !PEOPLE_KINDS.includes(c.kind))]] as const).filter(([, l]) => l.length)
   return (
     <>
-      <PageHead small crumbs={[['Admin', '/admin/users'], ['Pending changes']]} title="Pending changes" meta="Changes that need a second admin before they take effect" />
+      <PageHead crumbs={[['Admin', '/admin/users'], ['Pending changes']]} title="Pending changes" meta="Changes that need a second admin before they take effect" />
       <Tabs label="Changes" panelId="changes-panel" value={tab} onChange={(t) => setParams({ tab: t })} tabs={[['you', 'Waiting for you', by.you.length], ['yours', 'Proposed by you', by.yours.length], ['decided', 'Decided', by.decided.length]]} />
       <div id="changes-panel" role="tabpanel" className="page__stack">
         {view === 'loading' ? <Loading label="Loading changes" /> : view === 'error' ? <section className="card"><LoadError what="pending changes" /></section>
@@ -72,7 +72,7 @@ export function ChangeDetail() {
               : <InlineAlert tone="warning" title="Waiting for a second admin">{c.kind === 'user' ? `Nothing has changed yet. ${name} gets no access and no credentials until you approve.` : 'Nothing has changed yet. It takes effect as soon as you approve.'}</InlineAlert>
   return (
     <>
-      <PageHead small crumbs={[['Pending changes', '/admin/changes'], [c.crumb]]} title={c.title} meta={`Proposed by ${own ? 'you' : by} ${when} · ${s === 'waiting' ? `expires ${isToday(c.expires) ? `today at ${formatTime(c.expires)}` : formatDate(c.expires)}` : TAG[s][1].toLowerCase()}`} />
+      <PageHead crumbs={[['Pending changes', '/admin/changes'], [c.crumb]]} title={c.title} meta={`Proposed by ${own ? 'you' : by} ${when} · ${s === 'waiting' ? `expires ${isToday(c.expires) ? `today at ${formatTime(c.expires)}` : formatDate(c.expires)}` : TAG[s][1].toLowerCase()}`} />
       {banner}
       <div className="split">
         <section className="card card--roomy"><div><h2>What changes</h2><p>{c.kind === 'setting' ? 'One company setting, before and after.' : 'Every field and right, before and after.'}</p></div>

@@ -256,7 +256,7 @@ export function FileSubmitted() {
   const bad = problemRows(f), rule = ruleFor(i.amount)
   return (
     <>
-      <section className="card"><div className="done done--tall"><StatusIcon tone="success"><CheckCircleIcon size={24} /></StatusIcon><h1 className="heading-3">Sent to Arjun for approval</h1><p>{i.id}  ·  {plural(i.file!.rows, 'row')}  ·  {inr(i.amount)}. {rule.no === 2 ? '' : rule.no === 3 ? 'Mr. Sharma approves after Arjun. ' : 'Two directors approve after Arjun. '}You’ll get a notification when the bank runs the file.</p><div className="row-actions"><LinkButton to="/home">Back to Home</LinkButton><LinkButton hierarchy="primary" to={`/files/${f.id}`}>View file</LinkButton></div></div></section>
+      <section className="card"><div className="done done--tall"><StatusIcon tone="success"><CheckCircleIcon size={24} /></StatusIcon><h1 className="heading-1">Sent to Arjun for approval</h1><p>{i.id}  ·  {plural(i.file!.rows, 'row')}  ·  {inr(i.amount)}. {rule.no === 2 ? '' : rule.no === 3 ? 'Mr. Sharma approves after Arjun. ' : 'Two directors approve after Arjun. '}You’ll get a notification when the bank runs the file.</p><div className="row-actions"><LinkButton to="/home">Back to Home</LinkButton><LinkButton hierarchy="primary" to={`/files/${f.id}`}>View file</LinkButton></div></div></section>
       <ApprovalPath item={i} me={actor()} title="Approval path" />
       {bad.length > 0 && <section className="card"><div><h2>Still to fix</h2><p>{plural(bad.length, 'row')}, {inr(sumRows(bad))}, stay in Needs fixing. Pay them as a correction file when they’re ready.</p></div><div><LinkButton to={`/files/${f.id}/fix`}>Fix {plural(bad.length, 'row')}</LinkButton></div></section>}
     </>

@@ -30,7 +30,7 @@ export function Audit() {
   const title = `${f.action ? nameOf(ACTIONS, f.action).replace(' of payments and files', '') : 'Audit events'}${f.amount ? ` above ${f.amount === '500000' ? '₹5 lakh' : '₹25 lakh'}` : ''}${f.month ? `, ${month.slice(0, 3)} ${month.slice(-4)}` : ''}`
   return (
     <>
-      <PageHead small title="Audit log" meta="Every action anyone takes, kept for 10 years and never edited" actions={tab === 'search' && <Button size="md" hierarchy="secondary" disabled={!list.length} onClick={() => setAsk(true)}>Export</Button>} />
+      <PageHead title="Audit log" meta="Every action anyone takes, kept for 10 years and never edited" actions={tab === 'search' && <Button size="md" hierarchy="secondary" disabled={!list.length} onClick={() => setAsk(true)}>Export</Button>} />
       {access === 'auditor' && <InlineAlert tone="info" title="You have read-only access">You can search the log and export it. Each export is recorded with your name.</InlineAlert>}
       <Tabs label="Audit log" panelId="audit-panel" value={tab} onChange={(t) => setParams(t === 'downloads' ? { tab: t } : {})} tabs={[['search', 'Search'], ['downloads', 'Downloads', a.exports.length]]} />
       <div id="audit-panel" role="tabpanel" className="page__stack">{tab === 'downloads' ? <Downloads list={a.exports} /> : <>
@@ -65,7 +65,7 @@ export function AuditRecord() {
   const items: [string, string][] = [['Event ID', e.id], ['Date and time', `${exact(e.at)} IST`], ['Corporate and user', `SHARMATEX · ${e.userId} · ${e.name}`], ['Role at the time', e.roleLong], ['Action', e.action], ['Object', [e.object, e.about, e.amount && inr(e.amount)].filter(Boolean).join(' · ')], ['Authentication', e.auth], ['Device and place', 'Chrome on Windows · 103.xx.xx.12 · Surat'], ['Session', `Hashed · ${e.id.slice(-5)}…91ab`], ['Outcome', 'Success'], ['Comment', e.comment || '—']]
   return (
     <>
-      <PageHead small crumbs={[['Audit log', '/audit'], [e.id]]} title={e.id} meta={`${e.action} · ${exact(e.at)}`} actions={canDownload && <Button size="md" hierarchy="secondary" onClick={() => download(`${e.id}.csv`, auditCsv([e]))}>Export record</Button>} />
+      <PageHead crumbs={[['Audit log', '/audit'], [e.id]]} title={e.id} meta={`${e.action} · ${exact(e.at)}`} actions={canDownload && <Button size="md" hierarchy="secondary" onClick={() => download(`${e.id}.csv`, auditCsv([e]))}>Export record</Button>} />
       <div className={e.history?.length ? 'split' : ''}><section className="card"><h2>What was recorded</h2><Rows items={items} /></section>{!!e.history?.length && <section className="card"><h2>{WHOSE[e.kind]}</h2><Timeline events={[...e.history].sort((x, y) => x.at - y.at)} /></section>}</div>
     </>
   )

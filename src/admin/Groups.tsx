@@ -22,7 +22,7 @@ export function Groups() {
   const { admin: a } = useWork(), n = a.groups.filter((g) => rulesFor(g).length).length
   return (
     <>
-      <PageHead small crumbs={[['Admin', '/admin/users'], ['Groups']]} title="Groups" meta={`${plural(a.groups.length, 'group')} · ${n} used by approval rules`} />
+      <PageHead crumbs={[['Admin', '/admin/users'], ['Groups']]} title="Groups" meta={`${plural(a.groups.length, 'group')} · ${n} used by approval rules`} />
       <DataTable label="Groups" className="grid-wrap--box" columns={[{ name: 'Group', width: '32%' }, { name: 'Members' }, { name: 'Used in' }, { name: 'Status', width: '14%' }]}><tbody>{a.groups.map((g) => { const [tone, word] = state(g); return (
         <tr key={g.id}><Cell><Link className="grid__link" to={`/admin/groups/${g.id}`}><TwoLine title={g.name} sub={g.about} /></Link></Cell><Cell label="Members">{membersOf(g.id).map((u) => u.name).join(', ')}</Cell><Cell label="Used in">{usedIn(g)}</Cell><Cell label="Status"><Badge tone={tone}>{word}</Badge></Cell></tr>) })}</tbody></DataTable>
     </>
@@ -41,7 +41,7 @@ export function GroupPage() {
   const events = auditLog().filter((e) => e.kind === 'admin' && e.about.includes(g.name)).map((e) => ({ at: e.at, kind: 'note' as const, title: `${e.name}: ${e.action[0].toLowerCase()}${e.action.slice(1)}`, note: e.about }))
   return (
     <>
-      <PageHead small crumbs={[['Groups', '/admin/groups'], [g.name]]} title={g.name} meta={`${g.about} · ${plural(members.length, 'member')}`} actions={<Button size="md" onClick={add}>Add member</Button>} />
+      <PageHead crumbs={[['Groups', '/admin/groups'], [g.name]]} title={g.name} meta={`${g.about} · ${plural(members.length, 'member')}`} actions={<Button size="md" onClick={add}>Add member</Button>} />
       <InlineAlert tone="info" title="Member changes need a second admin">{g.approves ? `Adding or removing someone changes who can act for ${g.name}, so ${second()} must approve it first.` : `${second()} approves each change before it takes effect.`}</InlineAlert>
       <Tabs label="Group" panelId="group-panel" value={tab} onChange={setTab} tabs={[['members', 'Members', members.length], ['used', 'Where used', rules.length || 1], ['history', 'History']]} />
       <div id="group-panel" role="tabpanel">

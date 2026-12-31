@@ -22,7 +22,7 @@ export function AdminHome() {
   ]
   return (
     <>
-      <div className="page__head"><div><p className="page__meta">Thursday, 31 December</p><h1 className="heading-3">Good {partOfDay()}, {first(me)}</h1></div><div className="page__actions"><LinkButton to="/admin/users/new" hierarchy="primary"><UserPlusIcon size={16} />Add user</LinkButton></div></div>
+      <div className="page__head"><div><p className="page__meta">Thursday, 31 December</p><h1 className="heading-1">Good {partOfDay()}, {first(me)}</h1></div><div className="page__actions"><LinkButton to="/admin/users/new" hierarchy="primary"><UserPlusIcon size={16} />Add user</LinkButton></div></div>
       <nav className="linktabs" aria-label="Home sections"><Link to="/home" aria-current="page">Overview</Link><Link to="/admin/users">Users</Link><Link to="/admin/roles">Roles</Link><Link to="/admin/changes">Pending changes</Link></nav>
       {view === 'loading' ? <section className="card"><Loading label="Loading your home page" rows={8} /></section> : view === 'error' ? <section className="card"><LoadError what="your home page" /></section> : <>
         <InlineAlert tone="info" title="The quarterly access review is due by 15 Jan" action={<Link className="btn btn--link btn--sm" to="/admin/users">Start review</Link>}>{`${plural(all.length, 'user')} and ${admin().roles.length} roles to confirm. ${other} signs off as second admin.`}</InlineAlert>
@@ -41,7 +41,7 @@ export function AuditorHome() {
   const log = auditLog(), all = users()
   return (
     <>
-      <div className="page__head"><div><p className="page__meta">Thursday, 31 December</p><h1 className="heading-3">Good {partOfDay()}, {first(me)}</h1></div><div className="page__actions"><LinkButton to="/audit" hierarchy="primary">Search the audit log</LinkButton></div></div>
+      <div className="page__head"><div><p className="page__meta">Thursday, 31 December</p><h1 className="heading-1">Good {partOfDay()}, {first(me)}</h1></div><div className="page__actions"><LinkButton to="/audit" hierarchy="primary">Search the audit log</LinkButton></div></div>
       <InlineAlert tone="info" title="You have read-only access">You can see users, approval rules, who can do what and the audit log until 31 Mar 2027. To change anything, ask Kiran Desai.</InlineAlert>
       <div className="grid-2"><Hero title="Audit events today" value={String(log.filter((e) => formatShortDate(e.at) === formatShortDate(Date.now())).length)} note="recorded" foot="Kept for 10 years, never edited" to="/audit" /><Hero title="Users" value={String(all.length)} note={`${all.filter((u) => u.status === 'active').length} active`} foot="See what each of them can do" to="/admin/who-can?by=person" /></div>
       <List title="Latest activity" all="View the audit log" to="/audit" lines={log.slice(0, 6).map((e) => ({ id: e.id, name: `${e.name}: ${e.action[0].toLowerCase()}${e.action.slice(1)}`, note: `${e.object} · ${e.about}`, tone: 'neutral', tag: e.role, amount: exact(e.at).split(', ')[1].replace(/:\d\d /, ' '), to: `/audit/${e.id}` }))} />

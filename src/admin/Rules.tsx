@@ -24,7 +24,7 @@ export function Rules() {
   const save = () => download('approval-rules.csv', csv([['Rule', 'Amount band', 'Who approves', 'Order', 'Applies to'], ...bands.map((b) => [`Rule ${b.no}`, range(b), who(b), b.directors ? 'In order' : 'One step', 'All payment types and accounts'])]))
   return (
     <>
-      <PageHead small crumbs={[['Admin', readOnly ? undefined : '/admin/users'], ['Approval rules']]} title="Approval rules" meta={`${bands.length + 1} rules · checked against your board resolution of 12 Apr 2026`} actions={canDownload && <Button size="md" hierarchy="secondary" onClick={save}>Export</Button>} />
+      <PageHead crumbs={[['Admin', readOnly ? undefined : '/admin/users'], ['Approval rules']]} title="Approval rules" meta={`${bands.length + 1} rules · checked against your board resolution of 12 Apr 2026`} actions={canDownload && <Button size="md" hierarchy="secondary" onClick={save}>Export</Button>} />
       <InlineAlert tone="info" title="Every payment picks its rule when it is submitted">A rule change applies to payments created after the second admin approves it. Payments already waiting keep the rule they started with.</InlineAlert>
       <DataTable label="Approval rules" className="grid-wrap--box" columns={[{ name: 'Amount band', width: '34%' }, { name: 'Who approves', width: '32%' }, { name: 'Order' }, { name: 'Applies to' }]}><tbody>
         <tr><Cell><TwoLine title="Salary files" sub="Rule 1 · by the file’s total" /></Cell><Cell label="Who approves">Same as the band its total falls in{changed ? '' : '. Above ₹25 lakh: 1 Accounts Manager, then any 2 of 3 Directors'}</Cell><Cell label="Order">In order</Cell><Cell label="Applies to">Salary account</Cell></tr>
@@ -47,13 +47,13 @@ export function RulePage() {
   const bandMoved = b.from !== was.from || b.upTo !== was.upTo || moved.length > 0, dirty = bandMoved || b.directors !== was.directors
   const waiting = waitingOn(`rule-${b.no}`), clash = bandMoved && waitingChanges().find((c) => c.kind === 'rule' && c.fields.some(([k, x, y]) => k.includes('band') && x !== y)), held = waitingUnder(b.no).length
   const title = `Rule ${b.no} · ${bandText(was)}`
-  if (sent) return <><PageHead small crumbs={[['Approval rules', '/admin/rules'], [`Rule ${b.no}`]]} title={title} />
+  if (sent) return <><PageHead crumbs={[['Approval rules', '/admin/rules'], [`Rule ${b.no}`]]} title={title} />
     <Sent id={sent} back="/admin/rules" backText="Back to rules" rows={[['Rule', title], ['Change', b.directors !== was.directors ? `Directors step: ${directorsText(was.directors).toLowerCase()} → ${directorsText(b.directors).toLowerCase()}` : `${bandText(was)} → ${bandText(b)}`]]}>The new rule applies to payments created after {second().split(' ')[0]} approves it. {held ? `The ${plural(held, 'payment')} already waiting ${held === 1 ? 'keeps' : 'keep'} the current rule.` : 'Nothing is waiting under the current rule.'}</Sent></>
   const sample = { id: 'preview', kind: 'payment', name: 'Any payment', amount: b.from, maker: 'meena', status: 'waiting', step: 0, approvals: [], createdAt: 0, submittedAt: 0, valueDate: null, method: 'RTGS', account: 'main', events: [] } as Item
   const fix = problem && 'fix' in problem ? problem.fix : undefined, bandError = problem?.field === 'band' ? problem.text : undefined, atStart = bandError && b.from !== was.from
   return (
     <>
-      <PageHead small crumbs={[['Approval rules', '/admin/rules'], [`Rule ${b.no}`]]} title={title} meta="Last changed 12 Apr 2026 by Kiran Desai, approved by Rakesh Sharma" />
+      <PageHead crumbs={[['Approval rules', '/admin/rules'], [`Rule ${b.no}`]]} title={title} meta="Last changed 12 Apr 2026 by Kiran Desai, approved by Rakesh Sharma" />
       {waiting && <InlineAlert tone="warning" title="A change to this rule is waiting for a second admin" action={<ViewChange id={waiting.id} />}>You can propose another once it’s decided or withdrawn.</InlineAlert>}
       {problem?.field === 'board' && <InlineAlert tone="danger" title={problem.text}>Contact your Relationship Manager to update the mandate. Your board resolution of 12 Apr 2026 asks for 2 directors above ₹25 lakh.</InlineAlert>}
       <section className="card card--roomy">

@@ -17,7 +17,7 @@ export function Sweeps() {
   const { cash, items } = useWork(), go = useNavigate(), plan = nextSweep(cash), list = items.filter((i) => i.sweep), paused = cash.accounts.find((a) => a.id !== 'ho' && a.frozen)
   return (
     <>
-      <PageHead small title="Sweeps and pooling" meta="Money that moves between your own accounts" actions={<Button size="md" onClick={() => go('/sweeps/new')}><ArrowsLeftRightIcon size={16} />Plan a sweep</Button>} />
+      <PageHead title="Sweeps and pooling" meta="Money that moves between your own accounts" actions={<Button size="md" onClick={() => go('/sweeps/new')}><ArrowsLeftRightIcon size={16} />Plan a sweep</Button>} />
       <section className="card"><div className="row-between"><div><h2>Friday’s sweep</h2><p>Runs on its own every week.</p></div><Badge tone="success">On</Badge></div>
         <Rows items={[['From', plan.from.map(cashText).join('  ·  ')], ['Into', cashText(cashAccount(cash, 'ho'))], ['How much', 'Everything that is available'], ['Next one', `Fri 1 Jan 2027, 7:00 pm  ·  about ${inrShort(plan.amount)}`], paused && ['Paused', `${paused.name}, frozen by the bank`]]} />
         <p className="body-sm">To change the schedule, ask Lumen Bank. You can always run a one-off sweep from here.</p></section>

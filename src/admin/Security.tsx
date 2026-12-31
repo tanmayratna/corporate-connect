@@ -21,7 +21,7 @@ export function Security() {
   const select = (k: 'badRows' | 'window' | 'remind', label: string, options: string[]) => <Select label={label} aria-label={`${SETTING[k]}: ${label}`} disabled={!!waitingOn(k)} value={s[k]} onPick={pick(k)} options={options} />
   return (
     <>
-      <PageHead small crumbs={[['Admin', '/admin/users'], ['Security settings']]} title="Security settings" meta="Company-wide rules for Sharma Textiles" />
+      <PageHead crumbs={[['Admin', '/admin/users'], ['Security settings']]} title="Security settings" meta="Company-wide rules for Sharma Textiles" />
       {step ? <InlineAlert tone="warning" title={`Password and OTP on submit: ${show(s.stepUp)} → ${show(!s.stepUp)} is waiting for a second admin`} action={<ViewChange id={step.id} />}>{`Until ${second()} approves, makers ${s.stepUp ? 'still confirm every submit with their password and OTP' : 'submit without a step-up check'}. The change expires on ${formatDate(step.expires)}.`}</InlineAlert>
         : <InlineAlert tone="info" title="Changes here need a second admin">{`Each change goes to Pending changes and takes effect once ${second()} approves it.`}</InlineAlert>}
       <section className="card card--roomy"><ul className="settings">
