@@ -8,12 +8,22 @@ import './styles/base.css'
 import './styles/components.css'
 import './styles/auth.css'
 import './styles/app.css'
+import './styles/work.css'
 import { useBank, useStore } from './auth/store'
 import { AccessOff, Locked, NewDevice, SignIn, SignInCode } from './screens/SignIn'
 import { AllSet, FirstPassword, SoftToken, TempExpired, Terms } from './screens/FirstSignIn'
 import { FindUserId, ResetDone, ResetMobile, ResetPassword, ResetSecondWay, ResetStart, UserIdCode, UserIdSent } from './screens/Recovery'
 import { SignedInElsewhere, SignedOut } from './screens/SessionEnded'
-import { Home, LoginHistory } from './app/pages'
+import { AppShell } from './app/AppShell'
+import { Home } from './app/Home'
+import { Later, LoginHistory } from './app/pages'
+import { NewPayment } from './maker/NewPayment'
+import { PaymentDetail, PaymentHistory } from './maker/Payments'
+import { BeneficiaryDetail, Beneficiaries, NewBeneficiary } from './maker/Beneficiaries'
+import { PayChallan, TaxDetail, TaxHistory } from './maker/Tax'
+import { FileDetail, FileList, FileSubmitted, FixRows, NewFile, PayLater, Resend, ReviewFile } from './maker/Files'
+import { Decided, Queue } from './approver/Queue'
+import { ApprovalDetail } from './approver/Detail'
 import { DemoPanel } from './demo/DemoPanel'
 
 const demo = import.meta.env.DEV || import.meta.env.VITE_DEMO === 'true'
@@ -47,8 +57,34 @@ function App() {
         <Route path="/user-id/sent" element={<UserIdSent />} />
         <Route path="/signed-out" element={<SignedOut />} />
         <Route path="/signed-in-elsewhere" element={<SignedInElsewhere />} />
-        <Route path="/home" element={<Home />} />
-        <Route path="/login-history" element={<LoginHistory />} />
+        <Route element={<AppShell />}>
+          <Route path="/home" element={<Home />} />
+          <Route path="/payments" element={<PaymentHistory />} />
+          <Route path="/payments/new" element={<NewPayment />} />
+          <Route path="/payments/:id" element={<PaymentDetail />} />
+          <Route path="/files" element={<FileList />} />
+          <Route path="/files/new" element={<NewFile />} />
+          <Route path="/files/:id" element={<FileDetail />} />
+          <Route path="/files/:id/fix" element={<FixRows />} />
+          <Route path="/files/:id/later" element={<PayLater />} />
+          <Route path="/files/:id/review" element={<ReviewFile />} />
+          <Route path="/files/:id/submitted" element={<FileSubmitted />} />
+          <Route path="/files/:id/resend" element={<Resend />} />
+          <Route path="/beneficiaries" element={<Beneficiaries />} />
+          <Route path="/beneficiaries/new" element={<NewBeneficiary />} />
+          <Route path="/beneficiaries/:id" element={<BeneficiaryDetail />} />
+          <Route path="/tax" element={<TaxHistory />} />
+          <Route path="/tax/pay" element={<PayChallan />} />
+          <Route path="/tax/:id" element={<TaxDetail />} />
+          <Route path="/approvals" element={<Queue />} />
+          <Route path="/approvals/approved" element={<Decided key="a" mode="approved" />} />
+          <Route path="/approvals/rejected" element={<Decided key="r" mode="rejected" />} />
+          <Route path="/approvals/:id" element={<ApprovalDetail />} />
+          <Route path="/accounts" element={<Later title="Accounts">Balances and statements aren’t built yet.</Later>} />
+          <Route path="/reports" element={<Later title="Reports">Reports aren’t built yet.</Later>} />
+          <Route path="/settings" element={<Later title="Settings">Settings aren’t built yet.</Later>} />
+          <Route path="/login-history" element={<LoginHistory />} />
+        </Route>
         <Route path="*" element={<Navigate to="/sign-in" replace />} />
       </Routes>
       {demo && <DemoPanel />}

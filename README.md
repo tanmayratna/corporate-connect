@@ -8,7 +8,7 @@ React, TypeScript, Vite and plain CSS. Sample data only: there is no real bank b
 ```
 npm install
 npm run dev      # opens with a Demo button: test logins and a jump to every screen
-npm test         # sign-in, lockout and one-time code rules
+npm test         # sign-in rules, salary file checks and approval rules
 npm run build    # production build, without the Demo button
 npm run build:preview  # clickable demo for a static host, in dist-preview/
 ```
@@ -22,8 +22,24 @@ npm run build:preview  # clickable demo for a static host, in dist-preview/
 | 04 Forgot password, 05 Forgot User ID | D1–D5, E1–E3 | `src/screens/Recovery.tsx` |
 | 06 Session and login history | F1–F4 | `src/app/`, `src/screens/SessionEnded.tsx` |
 | 07 White-label | W1–W3 | `src/brand/` |
+| New sidebar, header, search and notifications | N1–N2 | `src/app/AppShell.tsx`, `GlobalSearch.tsx`, `Notifications.tsx` |
+| Home, for makers, checkers and directors | H1, R1–R5, S1, S5 | `src/app/Home.tsx` |
+| 01 Maker: salary files | A–D | `src/maker/Files.tsx` |
+| 01 Maker: payments and payment history | E–I, P | `src/maker/NewPayment.tsx`, `Payments.tsx`, `SubmitModal.tsx` |
+| 01 Maker: tax challans | J | `src/maker/Tax.tsx` |
+| 01 Maker: beneficiaries | K | `src/maker/Beneficiaries.tsx` |
+| 02 Approver: queue, bulk approval, history | Q, B | `src/approver/Queue.tsx` |
+| 02 Approver: details, AI hint, reject, send back | D, F, J, R, E | `src/approver/Detail.tsx` |
+| 02 Approver: soft token and DSC | S | `src/approver/SignFlow.tsx` |
 
-Next: Meena's flow (Home, salary file, new payment, payment history, GST challan).
+Not built yet: Accounts, Reports, Settings and the admin pages.
+
+## Try a whole journey
+
+Open **Demo**, choose **Continue as Meena**, and send a payment (transaction password `Txn#Surat26`, SMS code `482917`).
+Then **Continue as Arjun**, approve it (soft token `135790`), and use **Run the bank's next batch** to see it paid. Everything stays in memory until you reload.
+
+The sample bank always starts at 2:41 pm on 31 December 2026, so due dates match the designs.
 
 ## Live demo
 
@@ -34,10 +50,14 @@ Every push to `main` runs the tests and publishes the demo build to GitHub Pages
 - `src/styles/tokens.css`: Figma variables. A bank's colour is one attribute, `data-brand`.
 - `src/auth/rules.ts`: every limit and timer (5 passwords, 3-minute codes, 8-minute idle warning).
 - `src/auth/mockBank.ts`: stands in for the bank's API. Replace this file to connect a real one. A real server must enforce all of these rules itself.
+- `src/work/matrix.ts`: who approves what, by amount.
+- `src/work/salary.ts`: reads and checks CSV and XLSX salary files.
+- `src/work/store.ts`: stands in for the payments API. A real server must do every check here again.
 - `src/demo/`: the review panel. Not part of the product.
 
 ## Before real use
 
+- DSC signing is a stand-in: no real certificate or signing app is used.
 - The set-up QR code, terms PDF, privacy page and security tips are placeholders.
 
 Fonts: Zalando Sans and Zalando Sans Expanded (SIL Open Font License). Icons: Phosphor (MIT). Sign-in photo (`src/assets/sign-in-photo.jpg`): from [Unsplash](https://unsplash.com), under the [Unsplash License](https://unsplash.com/license).

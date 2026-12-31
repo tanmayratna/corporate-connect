@@ -20,7 +20,7 @@ export function TimeoutModal({ msLeft, draft, onStay, onSignOut }: { msLeft: num
         <div><h1 id="timeout-title">You’ll be signed out in {formatCountdown(msLeft)} for your security</h1><p id="timeout-text">We sign you out after 10 minutes without activity.</p></div>
         <button type="button" className="icon-btn" aria-label="Close and stay signed in" onClick={onStay}><XIcon size={20} /></button>
       </div>
-      {draft && <div className="modal__body"><p className="modal__note"><InfoIcon size={20} />Your payment to {draft} is saved as a draft for 24 hours.</p></div>}
+      {draft && <div className="modal__body"><p className="modal__note"><InfoIcon size={20} />{draft[0].toUpperCase() + draft.slice(1)} is saved as a draft for 24 hours.</p></div>}
       <p className="sr-only" role="status">{announce}</p>
       <div className="modal__footer">
         <Button size="md" hierarchy="secondary" onClick={onSignOut}>Sign out now</Button>

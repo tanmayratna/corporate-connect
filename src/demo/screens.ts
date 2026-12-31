@@ -1,5 +1,7 @@
 import { bank, flowKey, remember, resetDemo, resetFlow, setBank, setFlow, startSession, touch } from '../auth/store'
 import type { Flow } from '../auth/store'
+import { resetWork } from '../work/store'
+import { openWorkScreen } from './workScreens'
 
 export const SCREENS: [string, string][] = [
   ['A1', 'Sign in'], ['A2', 'Details filled'], ['A3', 'Details don’t match'], ['A4', 'Last try before lock'], ['A5', 'Access locked'], ['A6', 'Access turned off'],
@@ -14,7 +16,8 @@ const S = 1000, MIN = 60 * S
 
 /** Puts the mock bank and the flow into the state a Figma screen shows, and returns its path. */
 export function openScreen(id: string): string {
-  remember(null); resetDemo(); setBank(id === 'W2' ? 'saffron' : id === 'W3' ? 'empty' : 'lumen')
+  remember(null); resetDemo(); resetWork(); setBank(id === 'W2' ? 'saffron' : id === 'W3' ? 'empty' : 'lumen')
+  if (/^[MA]-/.test(id)) return openWorkScreen(id)
   const as = (userId: string, patch: Partial<Flow> = {}) => resetFlow({ corporateId: 'SHARMATEX', userId, ...patch })
   const now = Date.now()
   switch (id) {

@@ -60,7 +60,7 @@ export function Checkbox({ checked, onChange, children }: { checked: boolean; on
 }
 
 /** A single input over six drawn boxes, so paste, SMS autofill and screen readers all work. */
-export function OtpInput({ label, helper, value, onChange, error, sms }: { label: string; helper: ReactNode; value: string; onChange: (v: string) => void; error?: boolean; sms?: boolean }) {
+export function OtpInput({ label, helper, value, onChange, error, sms, autoFocus = true }: { label: string; helper: ReactNode; value: string; onChange: (v: string) => void; error?: boolean; sms?: boolean; autoFocus?: boolean }) {
   const id = useId()
   return (
     <div className={`otp${error ? ' otp--error' : ''}`}>
@@ -68,7 +68,7 @@ export function OtpInput({ label, helper, value, onChange, error, sms }: { label
       <div className="otp__control">
         <input
           id={id} name="one-time-code" className="otp__input" type="text" inputMode="numeric" autoComplete={sms ? 'one-time-code' : 'off'} pattern="[0-9]{6}"
-          aria-invalid={error || undefined} aria-describedby={`${id}-help`} autoFocus value={value}
+          aria-invalid={error || undefined} aria-describedby={`${id}-help`} autoFocus={autoFocus} value={value}
           onChange={(e) => {
             const digits = e.target.value.replace(/\D/g, '')
             // After a wrong code the boxes keep it until the next keypress, which starts a new code.
@@ -129,7 +129,7 @@ export function RuleList({ rules }: { rules: [string, RuleState][] }) {
   )
 }
 
-export function Tabs<T extends string>({ label, tabs, value, onChange, panelId }: { label: string; tabs: [T, string][]; value: T; onChange: (v: T) => void; panelId: string }) {
+export function Tabs<T extends string>({ label, tabs, value, onChange, panelId }: { label: string; tabs: [T, string, number?][]; value: T; onChange: (v: T) => void; panelId: string }) {
   const refs = useRef<(HTMLButtonElement | null)[]>([])
   const move = (e: KeyboardEvent, i: number) => {
     const step = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0
@@ -139,15 +139,16 @@ export function Tabs<T extends string>({ label, tabs, value, onChange, panelId }
   }
   return (
     <div className="tabs" role="tablist" aria-label={label}>
-      {tabs.map(([id, text], i) => (
-        <button key={id} ref={(el) => { refs.current[i] = el }} type="button" role="tab" className="tab" aria-selected={id === value} aria-controls={panelId} tabIndex={id === value ? 0 : -1} onClick={() => onChange(id)} onKeyDown={(e) => move(e, i)}><span>{text}</span></button>
+      {tabs.map(([id, text, n], i) => (
+        <button key={id} ref={(el) => { refs.current[i] = el }} type="button" role="tab" className="tab" aria-selected={id === value} aria-controls={panelId} tabIndex={id === value ? 0 : -1} onClick={() => onChange(id)} onKeyDown={(e) => move(e, i)}><span>{text}{n !== undefined && <b className="tab__count">{n}</b>}</span></button>
       ))}
     </div>
   )
 }
 
-export function Badge({ tone, children }: { tone: 'success' | 'danger' | 'warning' | 'neutral'; children: ReactNode }) {
-  return <span className={`badge badge--${tone}`}>{children}</span>
+export type Tone = 'success' | 'danger' | 'warning' | 'neutral' | 'info'
+export function Badge({ tone, dot, children }: { tone: Tone; dot?: boolean; children: ReactNode }) {
+  return <span className={`badge badge--${tone}${dot ? ' badge--dot' : ''}`}>{children}</span>
 }
 
 /** A trigger with a small note under it: help number, language, and links with no page behind them yet. */

@@ -1,7 +1,10 @@
+/** The sample bank lives on one day: its clock starts at 2:41 pm on Thursday 31 December 2026 (IST) and runs from there. */
+export const CLOCK_SHIFT = import.meta.env.MODE === 'test' ? 0 : Date.parse('2026-12-31T14:41:00+05:30') - Date.now()
+
 const parts = (ts: number) => {
   const p = new Intl.DateTimeFormat('en-GB', {
     timeZone: 'Asia/Kolkata', hour: 'numeric', minute: '2-digit', hour12: true, day: 'numeric', month: 'short', year: 'numeric',
-  }).formatToParts(ts)
+  }).formatToParts(ts + CLOCK_SHIFT)
   const get = (t: string) => p.find((x) => x.type === t)?.value ?? ''
   const hour = String(Number(get('hour')) % 12 || 12)
   return { time: `${hour}:${get('minute')} ${get('dayPeriod').toLowerCase()}`, day: get('day'), month: get('month').slice(0, 3), year: get('year') }
