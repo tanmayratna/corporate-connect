@@ -36,8 +36,11 @@ Not built yet: Accounts, Reports, Settings and the admin pages.
 
 ## Try a whole journey
 
-Open **Demo**, choose **Continue as Meena**, and send a payment (transaction password `Txn#Surat26`, SMS code `482917`).
-Then **Continue as Arjun**, approve it (soft token `135790`), and use **Run the bank's next batch** to see it paid. Everything stays in memory until you reload.
+Open **Demo**, choose **Continue as Meena**, and send a payment (any transaction password and any 6-digit code).
+Then **Continue as Arjun**, approve it (any 6-digit code), and use **Run the bank's next batch** to see it paid. Everything stays in memory until you reload.
+
+To sign in by hand, only the User ID matters: `MEENA.P` maker, `ARJUN.M` checker, `RSHARMA` and `VSHAH` directors, `PRIYA.S` view only (first sign-in).
+Turn on **Check passwords and codes** in the Demo panel to try the wrong-password, wrong-code and lockout screens. The production build always checks them.
 
 The sample bank always starts at 2:41 pm on 31 December 2026, so due dates match the designs.
 

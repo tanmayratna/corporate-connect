@@ -1,5 +1,6 @@
 import { StrictMode, useEffect } from 'react'
 import { createRoot } from 'react-dom/client'
+import { demoMode } from './auth/mockBank'
 import { BrowserRouter, MemoryRouter, Navigate, Route, Routes } from 'react-router'
 import '@fontsource-variable/zalando-sans/wght.css'
 import '@fontsource-variable/zalando-sans-expanded/wght.css'
@@ -27,6 +28,7 @@ import { ApprovalDetail } from './approver/Detail'
 import { DemoPanel } from './demo/DemoPanel'
 
 const demo = import.meta.env.DEV || import.meta.env.VITE_DEMO === 'true'
+demoMode.acceptAny = demo
 // The hosted preview has no server to answer deep links, so it keeps the path in memory.
 const Router = import.meta.env.VITE_PREVIEW === 'true' ? MemoryRouter : BrowserRouter
 

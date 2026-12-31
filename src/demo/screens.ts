@@ -1,5 +1,6 @@
 import { bank, flowKey, remember, resetDemo, resetFlow, setBank, setFlow, startSession, touch } from '../auth/store'
 import type { Flow } from '../auth/store'
+import { demoMode } from '../auth/mockBank'
 import { resetWork } from '../work/store'
 import { openWorkScreen } from './workScreens'
 
@@ -16,6 +17,12 @@ const S = 1000, MIN = 60 * S
 
 /** Puts the mock bank and the flow into the state a Figma screen shows, and returns its path. */
 export function openScreen(id: string): string {
+  // Error screens are set up with real wrong tries, so the checks are on while a screen is prepared.
+  const { acceptAny } = demoMode
+  demoMode.acceptAny = false
+  try { return prepare(id) } finally { demoMode.acceptAny = acceptAny }
+}
+function prepare(id: string): string {
   remember(null); resetDemo(); resetWork(); setBank(id === 'W2' ? 'saffron' : id === 'W3' ? 'empty' : 'lumen')
   if (/^[MA]-/.test(id)) return openWorkScreen(id)
   const as = (userId: string, patch: Partial<Flow> = {}) => resetFlow({ corporateId: 'SHARMATEX', userId, ...patch })

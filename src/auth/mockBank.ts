@@ -16,6 +16,9 @@ export type LogEntry = { at: number; device: string; place: string; result: 'Sig
 
 export const DEMO_CODES: Record<Channel, string> = { sms: '482917', email: '260418', token: '135790' }
 
+/** Demo builds only: any corporate ID, password or code works, and the user ID alone picks the person. Off by default, so other builds check everything. */
+export const demoMode = { acceptAny: false }
+
 const base = { transactionPassword: 'Txn#Surat26', corporateId: 'SHARMATEX', company: 'Sharma Textiles Pvt Ltd', oldPasswords: [], approver: false, trustedBrowser: true }
 const seed = (): User[] => [
   { ...base, userId: 'MEENA.P', name: 'Meena Patel', role: 'Maker', mobile: '9825014821', email: 'meena@sharmatextiles.in', maskedEmail: 'me••••@sharmatextiles.in', password: 'Mills#Surat26', oldPasswords: ['Cotton#2026', 'Weave#2025'], status: 'active', draft: 'Gujarat Silk Mills' },
@@ -52,17 +55,17 @@ export class MockBank {
   constructor(now: () => number = Date.now) { this.now = now }
 
   key = (corporateId: string, userId: string) => `${normaliseId(corporateId)}/${normaliseId(userId)}`
-  find = (corporateId: string, userId: string) => this.users.find((u) => this.key(u.corporateId, u.userId) === this.key(corporateId, userId))
-  findByMobile = (corporateId: string, mobile: string) => this.users.find((u) => u.corporateId === normaliseId(corporateId) && u.mobile === mobile.replace(/\D/g, '').slice(-10))
+  find = (corporateId: string, userId: string) => this.users.find((u) => normaliseId(u.userId) === normaliseId(userId) && (demoMode.acceptAny || u.corporateId === normaliseId(corporateId)))
+  findByMobile = (corporateId: string, mobile: string) => this.users.find((u) => (demoMode.acceptAny || u.corporateId === normaliseId(corporateId)) && u.mobile === mobile.replace(/\D/g, '').slice(-10))
 
   signIn(corporateId: string, userId: string, password: string): SignInResult {
     const key = this.key(corporateId, userId)
     const user = this.find(corporateId, userId)
     if (user?.status === 'disabled') return 'disabled'
     const lock = this.locks.get(key)
-    if (lock && lock.until > this.now()) return 'locked'
+    if (lock && lock.until > this.now() && !demoMode.acceptAny) return 'locked'
     if (lock) { this.locks.delete(key); this.wrong.delete(key) }
-    if (!user || user.password !== password) {
+    if (!user || (user.password !== password && !demoMode.acceptAny)) {
       const count = (this.wrong.get(key) ?? 0) + 1
       this.wrong.set(key, count)
       if (user) this.log(user, 'Wrong password')
@@ -105,7 +108,7 @@ export class MockBank {
     const c = this.challenges.get(key)
     if (!c) return { kind: 'ended' }
     if (channel !== 'token' && this.now() >= c.expiresAt) return { kind: 'expired' }
-    if (known && code === DEMO_CODES[channel]) { this.challenges.delete(key); return { kind: 'ok' } }
+    if (known && (demoMode.acceptAny || code === DEMO_CODES[channel])) { this.challenges.delete(key); return { kind: 'ok' } }
     c.wrong += 1
     const triesLeft = RULES.wrongCodeLimit - c.wrong
     if (triesLeft <= 0) { this.challenges.delete(key); return { kind: 'ended' } }

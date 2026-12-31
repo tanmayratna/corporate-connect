@@ -3,7 +3,7 @@ import type { ReactNode } from 'react'
 import { CheckCircleIcon, UsbIcon } from '@phosphor-icons/react'
 import { Button, InlineAlert, OtpInput } from '../components/ui'
 import { Modal, Rows } from '../components/parts'
-import { DEMO_CODES } from '../auth/mockBank'
+import { DEMO_CODES, demoMode } from '../auth/mockBank'
 import { formatTime } from '../auth/format'
 import { shortDay, TODAY } from '../work/dates'
 import { inr, plural } from '../work/money'
@@ -35,7 +35,7 @@ function TokenModal({ items, lead, onClose, onOk }: { items: Item[]; lead?: stri
     if (code.length < 6 || busy || error) return
     setBusy(true)
     setTimeout(() => {
-      if (code === DEMO_CODES.token) { onOk(); return }
+      if (demoMode.acceptAny || code === DEMO_CODES.token) { onOk(); return }
       setBusy(false); setWrong(wrong + 1); setError(wrong + 1 >= 3 ? 'ended' : 'wrong')
     }, 600)
   }

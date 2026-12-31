@@ -1,5 +1,5 @@
-import { beforeEach, describe, expect, it } from 'vitest'
-import { MockBank, DEMO_CODES } from './mockBank'
+import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+import { MockBank, DEMO_CODES, demoMode } from './mockBank'
 import { checkPassword } from './rules'
 
 let now = 0
@@ -66,4 +66,20 @@ it('checks password rules', () => {
   expect(Object.values(checkPassword('Silk#Surat27', C, U)).every(Boolean)).toBe(true)
   expect(checkPassword('Meena.p#2026', C, U).noIds).toBe(false)
   expect(checkPassword('short', C, U).length).toBe(false)
+})
+
+describe('demo mode', () => {
+  afterEach(() => { demoMode.acceptAny = false })
+  it('is off unless a demo build turns it on', () => { expect(demoMode.acceptAny).toBe(false) })
+  it('takes any corporate ID, password and code, but only a known user ID', () => {
+    demoMode.acceptAny = true
+    expect(bank.signIn('ANY', 'arjun.m', 'x')).toBe('otp')
+    expect(bank.find('ANY', 'arjun.m')!.role).toBe('Checker')
+    expect(bank.verify('ANY/ARJUN.M', '999999', 'sms').kind).toBe('ok')
+    expect(bank.signIn('ANY', 'GHOST', 'x')).toBe('mismatch')
+  })
+  it('still shows the first sign-in and turned-off cases', () => {
+    demoMode.acceptAny = true
+    expect(['PRIYA.S', 'ASHA.K', 'NIKHIL.R'].map((u) => bank.signIn('ANY', u, 'x'))).toEqual(['first-sign-in', 'temp-expired', 'disabled'])
+  })
 })

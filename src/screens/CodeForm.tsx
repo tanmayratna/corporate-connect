@@ -28,17 +28,17 @@ export function CodeForm({ challengeKey, known, channel, submitLabel, onOk, onEn
   const expired = !token && (stopped || !challenge || now >= challenge.expiresAt)
   const paused = !token && resend.pausedUntil !== null
 
-  const submit = (e?: FormEvent) => {
+  const submit = (e?: FormEvent, real = known) => {
     e?.preventDefault()
     if (code.length !== 6) return
-    const result = bank.verify(challengeKey, code, token ? 'token' : channel, known)
+    const result = bank.verify(challengeKey, code, token ? 'token' : channel, real)
     if (result.kind === 'ok') onOk()
     else if (result.kind === 'ended') onEnded()
     else if (result.kind === 'expired') { setCode(''); setTriesLeft(null); setStopped(true) }
     else setTriesLeft(result.triesLeft)
   }
   const autoSubmitted = useRef(false)
-  useEffect(() => { if (flow.demo?.submit && !autoSubmitted.current) { autoSubmitted.current = true; submit() } })
+  useEffect(() => { if (flow.demo?.submit && !autoSubmitted.current) { autoSubmitted.current = true; submit(undefined, false) } })
 
   const askAgain = () => { if (bank.resend(challengeKey)) { setCode(''); setTriesLeft(null); setStopped(false) } }
   const left = resend.left
@@ -59,7 +59,7 @@ export function CodeForm({ challengeKey, known, channel, submitLabel, onOk, onEn
       {heading?.({ paused, sentAt: challenge?.sentAt ?? now, token })}
       {paused && <InlineAlert tone="danger" title="Resend paused">You’ve asked for too many codes. Try again in 15 minutes.</InlineAlert>}
       {expired && !paused && <InlineAlert tone="warning" title="This code has expired">This code has expired. Ask for a new one.</InlineAlert>}
-      <form onSubmit={submit}>
+      <form onSubmit={(e) => submit(e)}>
         <OtpInput label={token ? 'Soft token code' : label} helper={text} value={code} error={wrong} sms={!token && channel === 'sms'} onChange={(v) => { setTriesLeft(null); setCode(v) }} />
         {expired && !paused
           ? <Button block onClick={askAgain}><ArrowClockwiseIcon size={16} />Send a new code</Button>

@@ -1,5 +1,5 @@
 import { useSyncExternalStore } from 'react'
-import { DEMO_CODES } from '../auth/mockBank'
+import { DEMO_CODES, demoMode } from '../auth/mockBank'
 import type { User } from '../auth/mockBank'
 import { bank, getState as authState, useStore } from '../auth/store'
 import { formatShortDate, formatTime } from '../auth/format'
@@ -114,9 +114,9 @@ export function checkSubmit(password: string, code: string): SubmitCheck {
     setWork({ submitWrong: 0, submitLock: until }); bank.endChallenge(submitKey())
     return { kind: 'locked', until }
   }
-  if (password !== user.transactionPassword) return wrong('password')
+  if (password !== user.transactionPassword && !demoMode.acceptAny) return wrong('password')
   if (!c || Date.now() >= c.expiresAt) return { kind: 'expired' }
-  if (code !== DEMO_CODES.sms) return wrong('code')
+  if (code !== DEMO_CODES.sms && !demoMode.acceptAny) return wrong('code')
   bank.endChallenge(submitKey()); setWork({ submitWrong: 0 })
   return { kind: 'ok' }
 }
